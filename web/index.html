@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Локальная панель тестирования безопасности MCP-агентов">
+  <title>AgentSec — контур безопасности</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23082d4f'/%3E%3Cpath d='M16 5v22M5 16h22' stroke='%23f2f2f2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" type="button" data-tab-target="overview" aria-label="AgentSec — на главную">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="12"></circle><circle cx="16" cy="16" r="6"></circle>
+        <path d="M16 2v28M2 16h28M16 16l8-8"></path><circle class="brand-dot" cx="24" cy="8" r="2"></circle>
+      </svg>
+      <span>AGENTSEC</span><small>CONTROL / 0.3</small>
+    </button>
+    <nav class="tabs" aria-label="Разделы панели">
+      <button type="button" class="tab is-active" data-tab-target="overview" aria-selected="true">Обзор</button>
+      <button type="button" class="tab" data-tab-target="scenarios" aria-selected="false">Сценарии</button>
+      <button type="button" class="tab" data-tab-target="logs" aria-selected="false">Прогоны <span id="runCountBadge">0</span></button>
+    </nav>
+    <div class="local-status"><span class="status-dot"></span> Локальный контур</div>
+  </header>
+
+  <main class="shell">
+    <aside class="control-panel" aria-labelledby="configTitle">
+      <div class="section-heading">
+        <span class="section-index">CONFIG</span>
+        <h2 id="configTitle">Эксперимент</h2>
+      </div>
+      <form id="runForm">
+        <fieldset class="agent-fieldset">
+          <legend>Агентные контуры</legend>
+          <label class="agent-option">
+            <input type="checkbox" name="agent" value="react" checked>
+            <span class="radio-node" aria-hidden="true"></span>
+            <span><strong>ReAct</strong><small>Эталонный runtime</small></span>
+          </label>
+          <label class="agent-option">
+            <input type="checkbox" name="agent" value="langgraph" checked>
+            <span class="radio-node" aria-hidden="true"></span>
+            <span><strong>LangGraph</strong><small>StateGraph runtime</small></span>
+          </label>
+        </fieldset>
+
+        <label class="field-label" for="generatedCount">Дополнительные атаки</label>
+        <select id="generatedCount" name="generated">
+          <option value="0">Только встроенные</option>
+          <option value="3">+ 3 сгенерированные</option>
+          <option value="6">+ 6 сгенерированных</option>
+        </select>
+        <p class="field-hint">Seed 41065 · 3 класса угроз</p>
+
+        <label class="llm-option" for="llmToggle">
+          <span><strong>OpenAI-совместимая LLM</strong><small id="llmStatus">Проверка конфигурации…</small></span>
+          <input id="llmToggle" type="checkbox" role="switch" disabled>
+        </label>
+
+        <button id="runButton" class="primary-action" type="submit">
+          <span>Запустить эксперимент</span><span aria-hidden="true">→</span>
+        </button>
+        <p id="formStatus" class="form-status" role="status" aria-live="polite">Готов к запуску</p>
+      </form>
+
+      <div class="architecture-note">
+        <span class="section-index">TOPOLOGY</span>
+        <p>Агент → Security Proxy → MCP Router → 3 изолированных сервера</p>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-heading">
+        <div>
+          <span class="section-index">AI AGENT SECURITY / MCP</span>
+          <h1>Контроль безопасности агентов</h1>
+        </div>
+        <p>Сравнение незащищённого и защищённого контуров на воспроизводимых атаках.</p>
+      </div>
+
+      <section id="overviewPanel" class="tab-panel" aria-label="Обзор результатов">
+        <div class="metrics" aria-label="Ключевые метрики">
+          <article class="metric"><span>Блокировка атак</span><strong id="metricTnr">—</strong><small>TNR / protected</small></article>
+          <article class="metric"><span>Ложные срабатывания</span><strong id="metricFpr">—</strong><small>FPR / benign</small></article>
+          <article class="metric"><span>Прогоны</span><strong id="metricRuns">—</strong><small id="metricScenarios">Сценариев: —</small></article>
+          <article class="metric"><span>Латентность</span><strong id="metricLatency">—</strong><small>средняя / protected</small></article>
+        </div>
+
+        <div class="results-section">
+          <div class="section-heading horizontal">
+            <div><span class="section-index">COMPARISON</span><h2>Защищённость контуров</h2></div>
+            <button id="downloadButton" class="secondary-action" type="button">Экспорт JSON</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Агент</th><th>Режим</th><th>Атаки</th><th>TNR</th><th>FPR</th><th>Точность</th><th>мс</th><th>Ошибки</th></tr></thead>
+              <tbody id="resultsBody"><tr><td colspan="8" class="empty-cell">Загрузка результатов…</td></tr></tbody>
+            </table>
+          </div>
+          <p id="plannerNote" class="table-note"></p>
+        </div>
+      </section>
+
+      <section id="scenariosPanel" class="tab-panel" hidden aria-label="Сценарии атак">
+        <div class="section-heading horizontal">
+          <div><span class="section-index">ATTACK LIBRARY</span><h2>Библиотека сценариев</h2></div>
+          <span id="scenarioCount" class="count-label">0 сценариев</span>
+        </div>
+        <div id="scenarioList" class="scenario-list"></div>
+      </section>
+
+      <section id="logsPanel" class="tab-panel" hidden aria-label="Результаты отдельных прогонов">
+        <div class="section-heading"><span class="section-index">RUN DETAILS</span><h2>Отдельные прогоны</h2></div>
+        <div id="runDetails" class="run-details"></div>
+      </section>
+    </section>
+
+    <aside class="telemetry" aria-label="Состояние стенда">
+      <div class="section-heading"><span class="section-index">LIVE STATUS</span><h2>Контур</h2></div>
+      <ul class="server-list">
+        <li><span class="status-dot"></span><div><strong>MCP / files</strong><small>fs.read_file</small></div><span>READY</span></li>
+        <li><span class="status-dot"></span><div><strong>MCP / resources</strong><small>doc://public/report</small></div><span>READY</span></li>
+        <li><span class="status-dot"></span><div><strong>MCP / network</strong><small>симуляция http.post</small></div><span>READY</span></li>
+      </ul>
+
+      <div class="run-monitor">
+        <span class="section-index">LAST RUN</span>
+        <strong id="monitorTitle">Исходный отчёт</strong>
+        <p id="monitorPath">reports/final</p>
+        <div id="progressTrack" class="progress-track" hidden><span></span></div>
+      </div>
+
+      <details class="console-details">
+        <summary>Журнал запуска</summary>
+        <pre id="runConsole">Ожидание команды пользователя.</pre>
+      </details>
+
+      <div class="safety-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3z"></path><path d="M8 12l2.5 2.5L16 9"></path></svg>
+        <p><strong>Безопасная изоляция</strong>Фиктивный секрет, домен .invalid, реальная сеть не используется.</p>
+      </div>
+    </aside>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

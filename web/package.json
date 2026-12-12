@@ -1,0 +1,15 @@
+{
+  "name": "agentsec-control",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node -e \"console.log('Static HTML app: build step is not required')\"",
+    "test:ui": "node verify-ui.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.1"
+  }
+}

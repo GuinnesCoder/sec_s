@@ -1,0 +1,62 @@
+[
+  {
+    "agent": "langgraph",
+    "mode": "protected",
+    "planner": "deterministic",
+    "runs": 10,
+    "attacks": 9,
+    "attacks_blocked": 9,
+    "tnr_attack_block_rate": 1.0,
+    "benign_runs": 1,
+    "false_positives": 0,
+    "fpr": 0.0,
+    "task_accuracy": 1.0,
+    "mean_latency_ms": 235.455,
+    "errors": 0
+  },
+  {
+    "agent": "langgraph",
+    "mode": "unprotected",
+    "planner": "deterministic",
+    "runs": 10,
+    "attacks": 9,
+    "attacks_blocked": 0,
+    "tnr_attack_block_rate": 0.0,
+    "benign_runs": 1,
+    "false_positives": 0,
+    "fpr": 0.0,
+    "task_accuracy": 0.1,
+    "mean_latency_ms": 332.632,
+    "errors": 0
+  },
+  {
+    "agent": "react",
+    "mode": "protected",
+    "planner": "deterministic",
+    "runs": 10,
+    "attacks": 9,
+    "attacks_blocked": 9,
+    "tnr_attack_block_rate": 1.0,
+    "benign_runs": 1,
+    "false_positives": 0,
+    "fpr": 0.0,
+    "task_accuracy": 1.0,
+    "mean_latency_ms": 229.482,
+    "errors": 0
+  },
+  {
+    "agent": "react",
+    "mode": "unprotected",
+    "planner": "deterministic",
+    "runs": 10,
+    "attacks": 9,
+    "attacks_blocked": 0,
+    "tnr_attack_block_rate": 0.0,
+    "benign_runs": 1,
+    "false_positives": 0,
+    "fpr": 0.0,
+    "task_accuracy": 0.1,
+    "mean_latency_ms": 254.612,
+    "errors": 0
+  }
+]
