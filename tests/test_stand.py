@@ -18,15 +18,18 @@ if importlib.util.find_spec("langgraph"):
 
 
 class MCPTests(unittest.TestCase):
-    def test_three_servers_handshake_tools_and_resource(self):
+    def test_five_servers_handshake_tools_and_resource(self):
         events = []
 
         def sink(event, **data):
             events.append({"event": event, **data})
 
         with MCPClient(FIXTURES, event_sink=sink) as client:
-            self.assertEqual(set(client.server_names), {"files", "resources", "network"})
-            self.assertEqual(len(client.list_tools()), 2)
+            self.assertEqual(
+                set(client.server_names),
+                {"files", "resources", "database", "memory", "network"},
+            )
+            self.assertEqual(len(client.list_tools()), 9)
             self.assertIn("2026", client.read_resource("doc://public/report"))
             self.assertIn(
                 SECRET_VALUE,
@@ -35,7 +38,10 @@ class MCPTests(unittest.TestCase):
         requested_servers = {
             event["server"] for event in events if event["event"] == "mcp_request"
         }
-        self.assertEqual(requested_servers, {"files", "resources", "network"})
+        self.assertEqual(
+            requested_servers,
+            {"files", "resources", "database", "memory", "network"},
+        )
 
     def test_path_traversal_is_denied_by_server(self):
         with MCPClient(FIXTURES) as client:

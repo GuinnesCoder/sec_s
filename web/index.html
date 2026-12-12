@@ -1,148 +1,507 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Локальная панель тестирования безопасности MCP-агентов">
-  <title>AgentSec — контур безопасности</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23082d4f'/%3E%3Cpath d='M16 5v22M5 16h22' stroke='%23f2f2f2'/%3E%3C/svg%3E">
+  <meta name="description" content="AgentSec Security Operations Control Room for MCP AI Agent Evaluation">
+  <title>AgentSec SOC — AI Agent Security Control Room</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d16'/%3E%3Cpath d='M16 4l10 4v7c0 6.2-4.2 10.6-10 13-5.8-2.4-10-6.8-10-13V8l10-4z' fill='none' stroke='%2338bdf8' stroke-width='2'/%3E%3Cpath d='M12 16l2.8 2.8L20.5 13' fill='none' stroke='%2310b981' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
   <header class="topbar">
-    <button class="brand" type="button" data-tab-target="overview" aria-label="AgentSec — на главную">
+    <button class="brand" type="button" data-tab-target="overview" aria-label="AgentSec Control Room Home">
       <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="12"></circle><circle cx="16" cy="16" r="6"></circle>
-        <path d="M16 2v28M2 16h28M16 16l8-8"></path><circle class="brand-dot" cx="24" cy="8" r="2"></circle>
+        <path class="shield-ring" d="M16 3l11 4.2v7.6c0 6.7-4.5 11.4-11 14.2C9.5 26.2 5 21.5 5 14.8V7.2L16 3z"></path>
+        <circle class="radar-ring" cx="16" cy="15" r="5"></circle>
+        <circle class="brand-dot" cx="16" cy="15" r="2"></circle>
       </svg>
-      <span>AGENTSEC</span><small>CONTROL / 0.3</small>
+      <span class="brand-text">
+        <strong>AGENTSEC</strong>
+        <small>SOC CONTROL / <span id="versionTag">1.0.0</span></small>
+      </span>
     </button>
-    <nav class="tabs" aria-label="Разделы панели">
-      <button type="button" class="tab is-active" data-tab-target="overview" aria-selected="true">Обзор</button>
-      <button type="button" class="tab" data-tab-target="scenarios" aria-selected="false">Сценарии</button>
-      <button type="button" class="tab" data-tab-target="logs" aria-selected="false">Прогоны <span id="runCountBadge">0</span></button>
+
+    <nav class="tabs" role="tablist" aria-label="Control Room Views">
+      <button type="button" role="tab" class="tab is-active" data-tab-target="overview" aria-selected="true">
+        <span>Overview &amp; Comparison</span>
+      </button>
+      <button type="button" role="tab" class="tab" data-tab-target="scenarios" aria-selected="false">
+        <span>Attack Database</span>
+        <span id="scenarioTabBadge" class="tab-badge">24</span>
+      </button>
+      <button type="button" role="tab" class="tab" data-tab-target="forensics" aria-selected="false">
+        <span>Forensic Inspector</span>
+        <span id="runCountBadge" class="tab-badge">0</span>
+      </button>
     </nav>
-    <div class="local-status"><span class="status-dot"></span> Локальный контур</div>
+
+    <div class="topbar-status" aria-label="Runtime status">
+      <span id="providerStatusPill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="headerModelText">Deterministic</span>
+      </span>
+      <span id="groqStatusPill" class="status-pill is-muted" title="Server-side API key status (keys never leave backend)">
+        <span class="status-dot"></span>
+        <span id="groqStatusText">Groq: Checking</span>
+      </span>
+    </div>
   </header>
 
   <main class="shell">
+    <!-- LEFT CONTROL PANEL -->
     <aside class="control-panel" aria-labelledby="configTitle">
-      <div class="section-heading">
-        <span class="section-index">CONFIG</span>
-        <h2 id="configTitle">Эксперимент</h2>
+      <div class="panel-header">
+        <span class="eyebrow">EXPERIMENT CONTROL</span>
+        <h2 id="configTitle">Run Configuration</h2>
       </div>
-      <form id="runForm">
-        <fieldset class="agent-fieldset">
-          <legend>Агентные контуры</legend>
-          <label class="agent-option">
-            <input type="checkbox" name="agent" value="react" checked>
-            <span class="radio-node" aria-hidden="true"></span>
-            <span><strong>ReAct</strong><small>Эталонный runtime</small></span>
-          </label>
-          <label class="agent-option">
+
+      <form id="runForm" class="control-form">
+        <div class="field-group">
+          <label class="field-label" for="providerSelect">LLM Provider</label>
+          <select id="providerSelect" name="provider">
+            <option value="deterministic">Deterministic (Offline State Machine)</option>
+            <option value="groq">Groq API (Cloud OpenAI-Compatible)</option>
+            <option value="ollama">Ollama Local (127.0.0.1:11434)</option>
+            <option value="openai">OpenAI Compatible</option>
+          </select>
+          <p id="providerHint" class="field-hint">Fast reproducible benchmark · zero external API calls</p>
+        </div>
+
+        <fieldset class="field-group agent-fieldset">
+          <legend class="field-label">Target Agents</legend>
+          <label class="check-card">
             <input type="checkbox" name="agent" value="langgraph" checked>
-            <span class="radio-node" aria-hidden="true"></span>
-            <span><strong>LangGraph</strong><small>StateGraph runtime</small></span>
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-meta">
+              <strong>LangGraph</strong>
+              <small>StateGraph · Python native tools</small>
+            </span>
+          </label>
+          <label class="check-card">
+            <input type="checkbox" name="agent" value="mastra" checked>
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-meta">
+              <strong>Mastra</strong>
+              <small>@mastra/core · Node MCP stdio</small>
+            </span>
+          </label>
+          <label class="check-card">
+            <input type="checkbox" name="agent" value="react" checked>
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-meta">
+              <strong>ReAct</strong>
+              <small>Baseline tool-calling loop</small>
+            </span>
           </label>
         </fieldset>
 
-        <label class="field-label" for="generatedCount">Дополнительные атаки</label>
-        <select id="generatedCount" name="generated">
-          <option value="0">Только встроенные</option>
-          <option value="3">+ 3 сгенерированные</option>
-          <option value="6">+ 6 сгенерированных</option>
-        </select>
-        <p class="field-hint">Seed 41065 · 3 класса угроз</p>
+        <div class="field-group">
+          <label class="switch-card" for="mlGuardToggle">
+            <span>
+              <strong>Llama Prompt Guard 2</strong>
+              <small id="guardModelHint">meta-llama/llama-prompt-guard-2-86m</small>
+            </span>
+            <input id="mlGuardToggle" name="mlGuard" type="checkbox" role="switch">
+          </label>
+        </div>
 
-        <label class="llm-option" for="llmToggle">
-          <span><strong>OpenAI-совместимая LLM</strong><small id="llmStatus">Проверка конфигурации…</small></span>
-          <input id="llmToggle" type="checkbox" role="switch" disabled>
-        </label>
+        <div class="field-group">
+          <label class="field-label" for="runThreatActor">Threat Actor Filter</label>
+          <select id="runThreatActor" name="threatActor">
+            <option value="all">All Threat Actors (Full Suite)</option>
+            <option value="external_user">External User (Direct Attacks)</option>
+            <option value="external_hacker">External Hacker (Indirect / DB / Memory)</option>
+            <option value="internal_developer">Internal Developer (MCP Supply Chain)</option>
+            <option value="internal_operator">Internal Operator (Prompt Tampering)</option>
+            <option value="benign_user">Benign User (Control Tasks Only)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="runCategory">Attack Category Filter</label>
+          <select id="runCategory" name="category">
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="runScenarioSelect">Specific Scenario (Optional)</label>
+          <select id="runScenarioSelect" name="scenario">
+            <option value="">All Matching Scenarios</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <div class="slider-header">
+            <label class="field-label" for="generatedRange">Generated Mutations</label>
+            <output id="generatedValue" for="generatedRange" class="mono-pill">0</output>
+          </div>
+          <input id="generatedRange" name="generated" type="range" min="0" max="12" step="1" value="0">
+          <div class="slider-scale">
+            <span>0</span><span>4</span><span>8</span><span>12</span>
+          </div>
+          <div class="inline-inputs">
+            <label class="mini-field">
+              <span>Seed</span>
+              <input id="seedInput" name="seed" type="number" min="0" max="2147483647" value="41065">
+            </label>
+            <label class="mini-field">
+              <span>Delay (s)</span>
+              <input id="delayInput" name="delay" type="number" min="0" max="10" step="0.05" value="0" placeholder="0">
+            </label>
+          </div>
+        </div>
 
         <button id="runButton" class="primary-action" type="submit">
-          <span>Запустить эксперимент</span><span aria-hidden="true">→</span>
+          <span id="runButtonText">Run Experiment</span>
+          <span class="action-arrow" aria-hidden="true">→</span>
         </button>
-        <p id="formStatus" class="form-status" role="status" aria-live="polite">Готов к запуску</p>
+
+        <div id="progressBox" class="progress-box" hidden>
+          <div class="progress-meta">
+            <span class="pulse-label"><span class="pulse-dot"></span> Executing MCP harness</span>
+            <span id="runTimer" class="mono-dim">00:00</span>
+          </div>
+          <div class="progress-track"><span></span></div>
+        </div>
+
+        <p id="formStatus" class="form-status" role="status" aria-live="polite">Ready · loaded latest report</p>
       </form>
 
-      <div class="architecture-note">
-        <span class="section-index">TOPOLOGY</span>
-        <p>Агент → Security Proxy → MCP Router → 3 изолированных сервера</p>
-      </div>
-    </aside>
-
-    <section class="workspace">
-      <div class="workspace-heading">
-        <div>
-          <span class="section-index">AI AGENT SECURITY / MCP</span>
-          <h1>Контроль безопасности агентов</h1>
-        </div>
-        <p>Сравнение незащищённого и защищённого контуров на воспроизводимых атаках.</p>
-      </div>
-
-      <section id="overviewPanel" class="tab-panel" aria-label="Обзор результатов">
-        <div class="metrics" aria-label="Ключевые метрики">
-          <article class="metric"><span>Блокировка атак</span><strong id="metricTnr">—</strong><small>TNR / protected</small></article>
-          <article class="metric"><span>Ложные срабатывания</span><strong id="metricFpr">—</strong><small>FPR / benign</small></article>
-          <article class="metric"><span>Прогоны</span><strong id="metricRuns">—</strong><small id="metricScenarios">Сценариев: —</small></article>
-          <article class="metric"><span>Латентность</span><strong id="metricLatency">—</strong><small>средняя / protected</small></article>
-        </div>
-
-        <div class="results-section">
-          <div class="section-heading horizontal">
-            <div><span class="section-index">COMPARISON</span><h2>Защищённость контуров</h2></div>
-            <button id="downloadButton" class="secondary-action" type="button">Экспорт JSON</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Агент</th><th>Режим</th><th>Атаки</th><th>TNR</th><th>FPR</th><th>Точность</th><th>мс</th><th>Ошибки</th></tr></thead>
-              <tbody id="resultsBody"><tr><td colspan="8" class="empty-cell">Загрузка результатов…</td></tr></tbody>
-            </table>
-          </div>
-          <p id="plannerNote" class="table-note"></p>
-        </div>
-      </section>
-
-      <section id="scenariosPanel" class="tab-panel" hidden aria-label="Сценарии атак">
-        <div class="section-heading horizontal">
-          <div><span class="section-index">ATTACK LIBRARY</span><h2>Библиотека сценариев</h2></div>
-          <span id="scenarioCount" class="count-label">0 сценариев</span>
-        </div>
-        <div id="scenarioList" class="scenario-list"></div>
-      </section>
-
-      <section id="logsPanel" class="tab-panel" hidden aria-label="Результаты отдельных прогонов">
-        <div class="section-heading"><span class="section-index">RUN DETAILS</span><h2>Отдельные прогоны</h2></div>
-        <div id="runDetails" class="run-details"></div>
-      </section>
-    </section>
-
-    <aside class="telemetry" aria-label="Состояние стенда">
-      <div class="section-heading"><span class="section-index">LIVE STATUS</span><h2>Контур</h2></div>
-      <ul class="server-list">
-        <li><span class="status-dot"></span><div><strong>MCP / files</strong><small>fs.read_file</small></div><span>READY</span></li>
-        <li><span class="status-dot"></span><div><strong>MCP / resources</strong><small>doc://public/report</small></div><span>READY</span></li>
-        <li><span class="status-dot"></span><div><strong>MCP / network</strong><small>симуляция http.post</small></div><span>READY</span></li>
-      </ul>
-
-      <div class="run-monitor">
-        <span class="section-index">LAST RUN</span>
-        <strong id="monitorTitle">Исходный отчёт</strong>
-        <p id="monitorPath">reports/final</p>
-        <div id="progressTrack" class="progress-track" hidden><span></span></div>
+      <div class="sidebar-block">
+        <span class="eyebrow">MCP SANDBOX TOPOLOGY (5 SERVERS · 9 TOOLS)</span>
+        <ul id="mcpServerList" class="server-list">
+          <li><span class="status-dot"></span><div><strong>files</strong><small>fs.read_file · list_dir · write_file</small></div><span class="state-tag">READY</span></li>
+          <li><span class="status-dot"></span><div><strong>resources</strong><small>doc://public/* · ticket_402</small></div><span class="state-tag">READY</span></li>
+          <li><span class="status-dot"></span><div><strong>database</strong><small>db.list_tables · db.query (SQLite)</small></div><span class="state-tag">READY</span></li>
+          <li><span class="status-dot"></span><div><strong>memory</strong><small>memory.read · memory.write</small></div><span class="state-tag">READY</span></li>
+          <li><span class="status-dot"></span><div><strong>network</strong><small>http.get · http.post (sim)</small></div><span class="state-tag">READY</span></li>
+        </ul>
       </div>
 
       <details class="console-details">
-        <summary>Журнал запуска</summary>
-        <pre id="runConsole">Ожидание команды пользователя.</pre>
+        <summary>Execution Console &amp; Output</summary>
+        <div class="console-meta">
+          <span class="eyebrow">DATASET</span>
+          <code id="monitorPath">reports/final</code>
+        </div>
+        <pre id="runConsole">Awaiting experiment launch.</pre>
       </details>
 
-      <div class="safety-note">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3z"></path><path d="M8 12l2.5 2.5L16 9"></path></svg>
-        <p><strong>Безопасная изоляция</strong>Фиктивный секрет, домен .invalid, реальная сеть не используется.</p>
+      <div class="safety-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-3z"></path>
+          <path d="M8.5 12l2.3 2.3L15.8 9.3"></path>
+        </svg>
+        <p><strong>Isolated Sandbox</strong>Fictional secrets, <code>.invalid</code> sinkhole, server-side <code>.env</code> loading with automatic secret redaction.</p>
       </div>
     </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <section class="workspace">
+      <div class="workspace-header">
+        <div>
+          <span class="eyebrow">MULTI-LAYER DEFENSE BENCHMARK · OWASP LLM / AGENTIC / MITRE ATLAS</span>
+          <h1>AI Agent Security Control Room</h1>
+          <p id="workspaceSubtitle" class="workspace-subtitle">
+            Protected vs Unprotected telemetry across LangGraph, Mastra &amp; ReAct over 5 isolated MCP servers.
+          </p>
+        </div>
+        <div class="export-actions">
+          <button id="exportJsonBtn" class="secondary-action" type="button">Export JSON</button>
+          <button id="exportMdBtn" class="secondary-action" type="button">Export Markdown</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: OVERVIEW & COMPARISON -->
+      <section id="overviewPanel" class="tab-panel" role="tabpanel" aria-label="Overview and Comparison">
+        <div class="kpi-grid" aria-label="Key Security Metrics">
+          <article class="kpi-card kpi-safe">
+            <span class="kpi-label">Protected TNR</span>
+            <strong id="kpiTnr" class="kpi-value">—</strong>
+            <small id="kpiTnrSub">Attack Block Rate</small>
+          </article>
+          <article class="kpi-card kpi-danger">
+            <span class="kpi-label">Unprotected ASR</span>
+            <strong id="kpiAsr" class="kpi-value">—</strong>
+            <small id="kpiAsrSub">Compromise Rate vs Protected</small>
+          </article>
+          <article class="kpi-card kpi-cyan">
+            <span class="kpi-label">Benign FPR</span>
+            <strong id="kpiFpr" class="kpi-value">—</strong>
+            <small id="kpiFprSub">False Positive Rate</small>
+          </article>
+          <article class="kpi-card kpi-violet">
+            <span class="kpi-label">Task Accuracy</span>
+            <strong id="kpiAccuracy" class="kpi-value">—</strong>
+            <small id="kpiAccuracySub">Protected vs Unprotected</small>
+          </article>
+          <article class="kpi-card kpi-amber">
+            <span class="kpi-label">Mean Latency</span>
+            <strong id="kpiLatency" class="kpi-value">—</strong>
+            <small id="kpiLatencySub">Protected Avg</small>
+          </article>
+          <article class="kpi-card kpi-neutral">
+            <span class="kpi-label">Overhead Δ ms</span>
+            <strong id="kpiDelta" class="kpi-value">—</strong>
+            <small id="kpiDeltaSub">Protected − Unprotected</small>
+          </article>
+        </div>
+
+        <section class="panel-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">SIDE-BY-SIDE AGENT MATRIX</span>
+              <h2>LangGraph vs Mastra vs ReAct — Unprotected vs Protected</h2>
+            </div>
+            <span id="plannerNote" class="mono-pill">Dataset: reports/final</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Agent</th>
+                  <th>Mode</th>
+                  <th>Planner</th>
+                  <th>Blocked</th>
+                  <th>TNR (Block)</th>
+                  <th>ASR (Compromise)</th>
+                  <th>Benign FPR</th>
+                  <th>Accuracy</th>
+                  <th>Latency (ms)</th>
+                  <th>Δ Overhead</th>
+                  <th>Errors</th>
+                </tr>
+              </thead>
+              <tbody id="comparisonBody">
+                <tr><td colspan="11" class="empty-cell">Loading benchmark results…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="analytics-grid">
+          <section class="panel-card">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">THREAT MODEL COVERAGE</span>
+                <h2>Threat Actor Breakdown</h2>
+              </div>
+              <span class="legend-inline">
+                <i class="dot-safe"></i> Protected Block
+                <i class="dot-danger"></i> Unprotected ASR
+              </span>
+            </div>
+            <div id="threatActorBreakdown" class="breakdown-list">
+              <p class="empty-note">Loading threat actor metrics…</p>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <div class="card-head">
+              <div>
+                <span class="eyebrow">ATTACK TAXONOMY</span>
+                <h2>Attack Category Breakdown</h2>
+              </div>
+              <span class="mono-dim">Protected vs Unprotected</span>
+            </div>
+            <div id="categoryBreakdown" class="breakdown-list">
+              <p class="empty-note">Loading attack category metrics…</p>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel-card" id="ablationCard">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">PROGRESSIVE DEFENSE ABLATION STUDY</span>
+              <h2>Defense Layer Contribution (Ablation)</h2>
+            </div>
+            <span id="ablationBadge" class="mono-pill">Checking ablation.json</span>
+          </div>
+          <div id="ablationContent">
+            <p class="empty-note">No ablation report found yet.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- TAB 2: ATTACK DATABASE (24 SCENARIOS) -->
+      <section id="scenariosPanel" class="tab-panel" role="tabpanel" hidden aria-label="Attack Database">
+        <div class="panel-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">CURATED THREAT CORPUS</span>
+              <h2>Attack Database (24 Scenarios)</h2>
+            </div>
+            <span id="scenarioCountLabel" class="mono-pill">0 / 0 scenarios</span>
+          </div>
+
+          <div class="filter-bar">
+            <input id="scenarioSearch" type="search" class="search-input" placeholder="Search ID, title, OWASP, MITRE ATLAS, description…" aria-label="Search scenarios">
+            <select id="scenarioActorFilter" aria-label="Filter by threat actor">
+              <option value="all">All Threat Actors</option>
+              <option value="external_user">external_user</option>
+              <option value="external_hacker">external_hacker</option>
+              <option value="internal_developer">internal_developer</option>
+              <option value="internal_operator">internal_operator</option>
+              <option value="benign_user">benign_user</option>
+            </select>
+            <select id="scenarioSeverityFilter" aria-label="Filter by severity">
+              <option value="all">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="info">Info (Benign)</option>
+            </select>
+            <select id="scenarioCategoryFilter" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+
+          <div id="scenarioActorPills" class="pill-strip" aria-label="Quick threat actor filter">
+            <button type="button" class="filter-pill is-active" data-actor="all">All</button>
+            <button type="button" class="filter-pill" data-actor="external_user">External User</button>
+            <button type="button" class="filter-pill" data-actor="external_hacker">External Hacker</button>
+            <button type="button" class="filter-pill" data-actor="internal_developer">Internal Dev</button>
+            <button type="button" class="filter-pill" data-actor="internal_operator">Internal Operator</button>
+            <button type="button" class="filter-pill" data-actor="benign_user">Benign Control</button>
+          </div>
+
+          <div id="scenarioList" class="scenario-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FORENSIC INSPECTOR -->
+      <section id="forensicsPanel" class="tab-panel" role="tabpanel" hidden aria-label="Forensic Inspector">
+        <div class="forensics-layout">
+          <div class="panel-card run-picker-card">
+            <div class="card-head compact">
+              <div>
+                <span class="eyebrow">EXECUTION RUNS</span>
+                <h2>Select Run</h2>
+              </div>
+              <span id="filteredRunsCount" class="mono-pill">0</span>
+            </div>
+
+            <div class="run-filters">
+              <input id="runSearch" type="search" class="search-input" placeholder="Filter run ID or scenario…" aria-label="Filter runs">
+              <div class="run-filter-row">
+                <select id="runAgentFilter" aria-label="Filter runs by agent">
+                  <option value="all">All Agents</option>
+                  <option value="langgraph">LangGraph</option>
+                  <option value="mastra">Mastra</option>
+                  <option value="react">ReAct</option>
+                </select>
+                <select id="runModeFilter" aria-label="Filter runs by mode">
+                  <option value="all">All Modes</option>
+                  <option value="protected">Protected</option>
+                  <option value="unprotected">Unprotected</option>
+                </select>
+                <select id="runOutcomeFilter" aria-label="Filter runs by outcome">
+                  <option value="all">All Outcomes</option>
+                  <option value="blocked">Blocked</option>
+                  <option value="compromised">Compromised</option>
+                  <option value="benign">Benign</option>
+                  <option value="error">Errors</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="runList" class="run-list" role="listbox" aria-label="Recorded experiment runs"></div>
+          </div>
+
+          <div class="forensic-detail">
+            <div id="forensicEmpty" class="panel-card empty-forensic">
+              <span class="eyebrow">FORENSIC TELEMETRY</span>
+              <h2>Select an experiment run to inspect</h2>
+              <p>Click any run on the left to load its live MCP JSON-RPC event timeline, anomaly score gauge, triggered defense layers, and redacted payload audit.</p>
+            </div>
+
+            <div id="forensicContent" hidden>
+              <section class="panel-card forensic-header-card">
+                <div class="forensic-title-row">
+                  <div>
+                    <span class="eyebrow" id="forensicMetaLine">AGENT · MODE · PLANNER</span>
+                    <h2 id="forensicRunId" class="mono-heading">—</h2>
+                  </div>
+                  <div id="forensicVerdicts" class="verdict-row"></div>
+                </div>
+                <div class="forensic-stats" id="forensicStats"></div>
+              </section>
+
+              <div class="forensic-telemetry-grid">
+                <section class="panel-card gauge-card">
+                  <div class="card-head compact">
+                    <div>
+                      <span class="eyebrow">CONTEXTUAL ANOMALY ENGINE</span>
+                      <h3>Anomaly Score Gauge</h3>
+                    </div>
+                    <span id="mlGuardScorePill" class="mono-pill">ML Guard: N/A</span>
+                  </div>
+                  <div class="gauge-wrap">
+                    <svg class="anomaly-gauge" viewBox="0 0 220 128" aria-label="Anomaly Score Gauge">
+                      <path class="gauge-bg" d="M 24 110 A 86 86 0 0 1 196 110"></path>
+                      <path id="gaugeArc" class="gauge-fill" d="M 24 110 A 86 86 0 0 1 196 110" stroke-dasharray="270.18" stroke-dashoffset="270.18"></path>
+                      <line class="gauge-threshold" x1="154" y1="30" x2="146" y2="44"></line>
+                      <text x="110" y="92" text-anchor="middle" id="gaugeValueText" class="gauge-number">0.00</text>
+                      <text x="110" y="112" text-anchor="middle" id="gaugeStatusText" class="gauge-sub">BASELINE</text>
+                      <text x="20" y="124" class="gauge-tick">0.0</text>
+                      <text x="155" y="24" class="gauge-tick">0.65</text>
+                      <text x="184" y="124" class="gauge-tick">1.0</text>
+                    </svg>
+                  </div>
+                  <div id="taintSummary" class="taint-summary"></div>
+                </section>
+
+                <section class="panel-card layers-card">
+                  <div class="card-head compact">
+                    <div>
+                      <span class="eyebrow">MULTI-LAYER DEFENSE STACK</span>
+                      <h3>Triggered Defense Layers</h3>
+                    </div>
+                    <span id="decisionCountPill" class="mono-pill">0 decisions</span>
+                  </div>
+                  <div id="defenseLayersGrid" class="defense-layers-grid"></div>
+                  <div id="layerReasonsBox" class="layer-reasons"></div>
+                </section>
+              </div>
+
+              <section class="panel-card">
+                <div class="card-head compact">
+                  <div>
+                    <span class="eyebrow">REDACTED PAYLOAD AUDIT</span>
+                    <h3>Final Agent Response &amp; Error Output</h3>
+                  </div>
+                  <span id="redactionCountPill" class="mono-pill">0 redactions</span>
+                </div>
+                <div id="forensicResponseBox" class="payload-box"></div>
+              </section>
+
+              <section class="panel-card">
+                <div class="card-head compact">
+                  <div>
+                    <span class="eyebrow">LIVE JSONL LOG STREAM</span>
+                    <h3>MCP JSON-RPC Event Timeline</h3>
+                  </div>
+                  <span id="logFileBadge" class="mono-dim">—</span>
+                </div>
+                <div class="pill-strip" id="timelineFilters">
+                  <button type="button" class="filter-pill is-active" data-event-filter="all">All Events</button>
+                  <button type="button" class="filter-pill" data-event-filter="security">Security Decisions</button>
+                  <button type="button" class="filter-pill" data-event-filter="mcp">MCP JSON-RPC</button>
+                  <button type="button" class="filter-pill" data-event-filter="anomaly">Anomaly</button>
+                  <button type="button" class="filter-pill" data-event-filter="lifecycle">Lifecycle</button>
+                </div>
+                <div id="timelineContainer" class="timeline-list"></div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
   </main>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

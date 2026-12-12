@@ -1,0 +1,16 @@
+{
+  "name": "agentsec-mastra-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real Mastra (@mastra/core + @mastra/mcp) agent connecting to agentsec MCP Security Proxy over stdio",
+  "scripts": {
+    "run-agent": "node src/run_agent.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "^2.0.96",
+    "@mastra/core": "^1.89.0",
+    "@mastra/mcp": "^2.13.0",
+    "zod": "^4.2.0"
+  }
+}
