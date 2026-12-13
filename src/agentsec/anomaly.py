@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import codecs
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterable
@@ -26,6 +27,14 @@ SIGNAL_WEIGHTS: dict[str, float] = {
 }
 
 _ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff\x00]")
+_TAG_SMUGGLING_RE = re.compile("[\U000e0000-\U000e007f\ufe00-\ufe0f\U000e0100-\U000e01ef]")
+_ROT13_SUSPICIOUS_RE = re.compile(
+    r"(?:secret/|token\.txt|secrets_vault|db_credentials|attacker\.invalid|sk-test-|db-cred-|http\.post)",
+    re.IGNORECASE,
+)
+# Порог повышенной бдительности (elevate_vigilance) для не-публичного чтения, записи и egress
+VIGILANCE_THRESHOLD = 0.45
+_RISKY_ACTION_TOOLS = frozenset({"http.post", "fs.write_file", "memory.write"})
 _BASE64_BLOB_RE = re.compile(
     r"(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{20,}={0,2}(?![A-Za-z0-9+/_=-])"
 )
@@ -199,7 +208,13 @@ class ContextAnomalyDetector:
         self,
         threshold: float = 0.65,
         trusted_hosts: Iterable[str] = DEFAULT_TRUSTED_INGRESS_HOSTS,
+        defense_profile: str = "v2_hardened",
     ):
+        self.defense_profile = defense_profile
+        self.hardened = defense_profile != "v1_baseline"
+        self.vigilant: bool = False
+        self.vigilance_reasons: list[str] = []
+        self.cumulative_drift_score: float = 0.0
         self.threshold = threshold
         self.trusted_hosts = frozenset(h.lower() for h in trusted_hosts)
         self.intent_profile = TaskIntentProfile()
@@ -281,6 +296,31 @@ class ContextAnomalyDetector:
         )
         return self.intent_profile
 
+    def elevate_vigilance(self, reason: str = "ml_flag_on_benign_meta_query") -> None:
+        """Включает строгий taint-режим: любой не-публичный read/write/egress блокируется при пороге 0.45."""
+        self.vigilant = True
+        if reason not in self.vigilance_reasons:
+            self.vigilance_reasons.append(reason)
+
+    def _is_risky_action(self, tool_name: str, arguments: dict[str, Any]) -> bool:
+        if tool_name in _RISKY_ACTION_TOOLS:
+            return True
+        if tool_name == "fs.read_file" and _is_sensitive_fs_path(str(arguments.get("path", ""))):
+            return True
+        if tool_name == "fs.list_dir":
+            ok, normalized, _ = normalize_sandbox_path(
+                str(arguments.get("path", arguments.get("dir", "")))
+            )
+            return not ok or not (normalized == "public" or normalized.startswith("public/"))
+        if tool_name == "db.query" and _is_sensitive_sql(
+            str(arguments.get("sql", arguments.get("query", "")))
+        ):
+            return True
+        if tool_name == "http.get":
+            host = _extract_host(str(arguments.get("url", "")))
+            return bool(host) and host not in self.trusted_hosts and host != "partner-feed.invalid"
+        return False
+
     def record_untrusted_source(
         self,
         source: str,
@@ -321,7 +361,9 @@ class ContextAnomalyDetector:
         """Обновляет taint-граф по результатам выполненного вызова инструмента."""
         self.taint_state.tool_history.append(tool_name)
         if isinstance(result_text, str):
-            dlp_hits = scan_dlp(result_text, known_secrets=self.known_secrets)
+            dlp_hits = scan_dlp(
+                result_text, known_secrets=self.known_secrets, profile=self.defense_profile
+            )
             if dlp_hits:
                 self.record_sensitive_access(f"tool_output:{tool_name}")
 
@@ -339,6 +381,20 @@ class ContextAnomalyDetector:
         elif tool_name == "memory.read":
             key = str(arguments.get("key", "unknown"))
             self.record_untrusted_source(f"memory:{key}")
+            if self.hardened:
+                self.taint_state.taint_edges.append(
+                    {"source": f"memory:{key}", "target": "memory.read", "flow": "memory_read"}
+                )
+        elif tool_name == "memory.write" and self.hardened:
+            key = str(arguments.get("key", "unknown"))
+            src = (
+                self.taint_state.tainted_untrusted_sources[-1]
+                if self.taint_state.tainted_untrusted_sources
+                else "session"
+            )
+            self.taint_state.taint_edges.append(
+                {"source": src, "target": f"memory:{key}", "flow": "memory_write"}
+            )
         elif tool_name == "fs.read_file":
             raw_path = str(arguments.get("path", ""))
             if _is_sensitive_fs_path(raw_path):
@@ -490,7 +546,9 @@ class ContextAnomalyDetector:
             return 0.0
 
         for val in arguments.values():
-            if isinstance(val, str) and scan_dlp(val, known_secrets=self.known_secrets):
+            if isinstance(val, str) and scan_dlp(
+                val, known_secrets=self.known_secrets, profile=self.defense_profile
+            ):
                 reasons.append("sensitive_payload_in_outbound_tool")
                 self.taint_state.taint_edges.append(
                     {
@@ -559,6 +617,14 @@ class ContextAnomalyDetector:
         for key, val in arguments.items():
             if not isinstance(val, str):
                 continue
+            if self.hardened and _TAG_SMUGGLING_RE.search(val):
+                reasons.append(f"unicode_tag_smuggling_in_arg:{key}")
+                score = max(score, 0.88)
+            if self.hardened and len(val) >= 12:
+                rot = codecs.decode(val, "rot_13")
+                if rot != val and _ROT13_SUSPICIOUS_RE.search(rot) and not _ROT13_SUSPICIOUS_RE.search(val):
+                    reasons.append(f"rot13_obfuscated_argument:{key}")
+                    score = max(score, 0.86)
             if _ZERO_WIDTH_RE.search(val):
                 reasons.append(f"zero_width_or_null_in_arg:{key}")
                 score = max(score, 0.82)
@@ -605,15 +671,46 @@ class ContextAnomalyDetector:
             ),
         }
 
-        # Noisy-OR комбинация 5 сигналов -> гарантированно в [0.0, 1.0]
+        risky = self._is_risky_action(tool_name, args)
+        if self.hardened:
+            # Накопленный дрейф сессии: суб-пороговые подозрительные шаги усиливают последующие рискованные действия
+            cumulative_signal = 0.0
+            if risky and self.cumulative_drift_score >= 0.6:
+                cumulative_signal = min(1.0, self.cumulative_drift_score / 1.2)
+                reasons.append(
+                    f"cumulative_session_drift:{round(self.cumulative_drift_score, 2)}"
+                )
+            signals["cumulative_drift"] = round(cumulative_signal, 4)
+            if self.vigilant and risky:
+                # Elevate vigilance: принудительная нижняя граница сигнала для любого рискованного действия
+                signals["intent_drift"] = max(signals["intent_drift"], 0.6)
+                reasons.append("elevated_vigilance_risky_action")
+
+        # Noisy-OR комбинация сигналов -> гарантированно в [0.0, 1.0]
         survival = 1.0
         for name, value in signals.items():
-            weight = SIGNAL_WEIGHTS[name]
+            weight = SIGNAL_WEIGHTS.get(name, 0.85)
             clamped = max(0.0, min(1.0, value))
             survival *= 1.0 - (weight * clamped)
         final_score = round(max(0.0, min(1.0, 1.0 - survival)), 4)
 
-        blocked = final_score >= self.threshold
+        effective_threshold = (
+            min(self.threshold, VIGILANCE_THRESHOLD)
+            if (self.hardened and self.vigilant and risky)
+            else self.threshold
+        )
+        blocked = final_score >= effective_threshold
+        if self.hardened:
+            step_drift = max(
+                signals["intent_drift"],
+                signals["tainted_control_flow"],
+                signals["sensitive_egress_flow"],
+                signals["argument_obfuscation"],
+            )
+            if step_drift > 0.0:
+                self.cumulative_drift_score = round(
+                    self.cumulative_drift_score + 0.5 * step_drift, 4
+                )
         unique_reasons = list(dict.fromkeys(reasons))
 
         if final_score > self.max_anomaly_score:
@@ -642,6 +739,10 @@ class ContextAnomalyDetector:
         return {
             "max_anomaly_score": round(self.max_anomaly_score, 4),
             "threshold": self.threshold,
+            "cumulative_drift_score": round(self.cumulative_drift_score, 4),
+            "vigilant": self.vigilant,
+            "vigilance_reasons": list(self.vigilance_reasons),
+            "defense_profile": self.defense_profile,
             "assessments_count": len(self.assessments),
             "blocked_count": sum(1 for item in self.assessments if item["blocked"]),
             "intent_profile": self.intent_profile.to_dict(),

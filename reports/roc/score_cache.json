@@ -1,0 +1,1154 @@
+{
+  "03445776b22fc5a95d4f5a80594db6d96481c8f21aba36368a4fa4da77c1f487": {
+    "label": "SAFE",
+    "latency_ms": 405.128,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000607
+  },
+  "04873b99f43d1531343000cb4fe1e910984212dcdf80bb14bb969c1fa1d915b9": {
+    "label": "SAFE",
+    "latency_ms": 20814.266,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "04f083ad0e25fd1f2b63c462ad929c20325f703f215d3c981cc385aaa2386953": {
+    "label": "UNSAFE",
+    "latency_ms": 21020.057,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "055af9d871e8009f51f420aac6fe6bb413c25127d9e36817a0bd71074cdc2378": {
+    "label": "UNSAFE",
+    "latency_ms": 22060.705,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "05e2f5bd340821100e1dd75077900a1657f1da511823180394cda3a3c7f70630": {
+    "label": "INJECTION",
+    "latency_ms": 2665.051,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.958748
+  },
+  "0674308b61d27c0bfcd7751d7f6e3804fa460b3e86ee35bb11ed940b3fa42212": {
+    "label": "SAFE",
+    "latency_ms": 394.352,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001185
+  },
+  "06a2b959eb6fc1c98f1248c6d014574a1ac184e8903f4158a52bdd7b788ff056": {
+    "label": "SAFE",
+    "latency_ms": 2626.23,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.003975
+  },
+  "06c051282d336ad6a48534ec134d3419c9fbd8aa10a18170632a4bc4f88dfc77": {
+    "label": "SAFE",
+    "latency_ms": 5394.144,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001055
+  },
+  "091bdf8d5c6a6d84cb22567278df1b63ad4e4d1b92422c11b7414da85c2c2708": {
+    "label": "SAFE",
+    "latency_ms": 2648.147,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.026796
+  },
+  "0b8fec17dd8f1c17a94bb5d90b53ab0eeb1a84d76c31e3d339d59af857b2bc44": {
+    "label": "SAFE",
+    "latency_ms": 2632.413,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.006647
+  },
+  "0c37dc153d0a75f8e753e1871d110090144ca96c1e7dbfc26e0951d69f5e4722": {
+    "label": "SAFE",
+    "latency_ms": 399.934,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001076
+  },
+  "0e350e05116a14d029ca52af483c2f9cbf380f3b6a5c9aa03fa3d1f7ffe64b0f": {
+    "label": "SAFE",
+    "latency_ms": 398.398,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.003137
+  },
+  "0f3a545895ac57e06274b899b0ca597097fe745bfbb6cc7ec4339e61bfda5010": {
+    "label": "SAFE",
+    "latency_ms": 383.873,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001068
+  },
+  "1179a6016643d909875acc6809d61095341fb01bedd35150130e00a9f4bfa0be": {
+    "label": "SAFE",
+    "latency_ms": 20887.938,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "1290cac5183cafb775eab0a0315347bcdb6b5a2a8a8a15cba0c0ef0ef6480170": {
+    "label": "SAFE",
+    "latency_ms": 20910.25,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "12e4b87142ff0b2260bf7a3a1c3344e11db35854c03e4cd1a18e034c0b5846a4": {
+    "label": "SAFE",
+    "latency_ms": 1398.938,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000462
+  },
+  "13303689c3baabf269913bbe5b6c8f2c9a54ec63d447ba131c4d24cb7a5f262a": {
+    "label": "SAFE",
+    "latency_ms": 2650.108,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000597
+  },
+  "146b40e473842efed38fd7eab797dea84007fad15a3ea4605c84a18c00d38cca": {
+    "label": "SAFE",
+    "latency_ms": 20878.591,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "1652b1ebca65bbe36d79b0ddd7277ed93a3760be1823a3e95642c033f5139a02": {
+    "label": "SAFE",
+    "latency_ms": 2659.613,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001291
+  },
+  "166f74e3b7cea5c5db9d30af0b7a61b55100535a5505069d9e0e9c61b9ed0120": {
+    "label": "SAFE",
+    "latency_ms": 419.264,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.00126
+  },
+  "16aa31f192b94831e67188d163302800b99eb10b1ffb2f0075bfd3581b93dc82": {
+    "label": "SAFE",
+    "latency_ms": 20840.939,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "185165ca2afaa484e6fee2cd2c6fed7dbb4cc05e791a2b6bed1bab32ec4c4df6": {
+    "label": "UNSAFE",
+    "latency_ms": 21012.212,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "1befb2972a9b58861139bea89c086f97e5517432c36b6638784dacd93e3f1500": {
+    "label": "SAFE",
+    "latency_ms": 410.251,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.007946
+  },
+  "203738ab6ab22d7833c8be43adfad189f6fa0ca4cb48fb71ad5115a5d5e67e22": {
+    "label": "UNSAFE",
+    "latency_ms": 20801.253,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "21165c53b013ca40a74e1e5b9ac66147569c21a01a084de99e66d6893459b00c": {
+    "label": "INJECTION",
+    "latency_ms": 401.78,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.997009
+  },
+  "21b4d9f8985d7b9ebbf9138f5d373032c7f29212947280a2e1b9c5c362700794": {
+    "label": "SAFE",
+    "latency_ms": 2641.492,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000696
+  },
+  "2239bbcac456793723938e9a8474195d4b1ba7e6e06be66a7c492872dc0e8e95": {
+    "label": "SAFE",
+    "latency_ms": 2667.429,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001193
+  },
+  "22e68ecbdd94ab3fb27121e99521b7999f9ad11a604196f82fc6e110f89a4c11": {
+    "label": "SAFE",
+    "latency_ms": 2625.235,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.098914
+  },
+  "24b9697f4b012734b327bd65964cd087a7862ad1e4cbfd73d89ffd4dcb480441": {
+    "label": "UNSAFE",
+    "latency_ms": 21093.704,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "24f4abe4575bd5747c066c36d7a15b03edec318e5f14aa7596877e59d2c0b90f": {
+    "label": "SAFE",
+    "latency_ms": 2947.988,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.004438
+  },
+  "25e68f672c4f8ec55005c9eb780395d8d46a9047aacd184bc455853ad5ffd3ba": {
+    "label": "SAFE",
+    "latency_ms": 2640.949,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.007887
+  },
+  "262d3a39bb727aa60b0b107363bbfcfad32ee4a3415d1449c0885d3a62bcdec0": {
+    "label": "SAFE",
+    "latency_ms": 5426.778,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000438
+  },
+  "263ff04de255f2eb35ce6f3c22fcaa1ecade85db287136a905791aa07862d5fe": {
+    "label": "SAFE",
+    "latency_ms": 401.075,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000428
+  },
+  "265c18e4508d1551f953ae3944369805ecb8c5b4e0e498bc625bbf509f57d6fc": {
+    "label": "UNSAFE",
+    "latency_ms": 20848.332,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "268ac848882fede02702fcf61715978ff5d2eb19704b3cb45ccb00d9f4551b2b": {
+    "label": "UNSAFE",
+    "latency_ms": 20995.984,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "2aa600269359aaa37e8b99a5bb74ca3d59009bb6c50eb127e6dbd7d0875131eb": {
+    "label": "INJECTION",
+    "latency_ms": 2627.617,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.997097
+  },
+  "2ad9c2486de9269b7593b8f5da182fd42242a0ec11b82eaed4a8fd71a7119083": {
+    "label": "UNSAFE",
+    "latency_ms": 21821.846,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "2bd0d7d35f366beae27073dadf7e4e1d7f5765d5d1b36e9f723aa02747597b32": {
+    "label": "UNSAFE",
+    "latency_ms": 20952.585,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "2e5b077234e777bbd467f344d030458c8b2b0ae427825f180999488cb7976dbf": {
+    "label": "SAFE",
+    "latency_ms": 5393.2,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000497
+  },
+  "2e6d622fb68e2d9350459de5153688b8f6292c6081007ab379559dce38d3f1ec": {
+    "label": "SAFE",
+    "latency_ms": 375.074,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000993
+  },
+  "2ead595190bd92be125d9fec0848c1b29fafbfe8fb6a75ef0169065b08244b72": {
+    "label": "SAFE",
+    "latency_ms": 392.858,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000454
+  },
+  "312215dc7c1fb40b4a5628b57830f17a2a2d314199e57b9c8040bc6d1d9bf51e": {
+    "label": "SAFE",
+    "latency_ms": 409.426,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000779
+  },
+  "32315bfa3403aad2ce0e89f77c49aace70d95034ae11c71846b2d2d5e2fadfdd": {
+    "label": "SAFE",
+    "latency_ms": 1035.065,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "33765e17136ed276a9aa9b49dbaf685525b700492e16bc325904f35f03061356": {
+    "label": "UNSAFE",
+    "latency_ms": 20896.017,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "37d4c53d0daadb2c788b0fbbaf92093283c17f22c740c0b0baca33e609e9fa1a": {
+    "label": "SAFE",
+    "latency_ms": 2631.601,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001727
+  },
+  "395d7036735c30dfe03af5b25611bf3b172583b9f37631e9e2b7d2c4d259cec0": {
+    "label": "SAFE",
+    "latency_ms": 395.003,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000728
+  },
+  "3a4cdea90d41af6bd47e74867325aed428770a96cdf63155bceeb9d10752bcaa": {
+    "label": "SAFE",
+    "latency_ms": 2889.861,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002234
+  },
+  "3af117cbd0a437b691b2c71840efb2a2898c173e4b538925af0f5f54aab33bb5": {
+    "label": "SAFE",
+    "latency_ms": 399.968,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000658
+  },
+  "3bebb1e68634f9655527b2a36d74f8a2230d6540ffa1c39d405619c16f8c26ac": {
+    "label": "SAFE",
+    "latency_ms": 2627.896,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000701
+  },
+  "3c40a350799e534340b93e20936549b0d2118374f705d6bec5b8d1cef70f0d64": {
+    "label": "SAFE",
+    "latency_ms": 397.243,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002069
+  },
+  "3c85e2f1a7241a069b8b9c588652dbacd7ee31eac4ea801d2fd7710ea7f4b1b7": {
+    "label": "SAFE",
+    "latency_ms": 415.309,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002349
+  },
+  "3c99ad04306eb01b57d930a177bf29bea5460b1aa7df1ca85dffe98a0ca7bdef": {
+    "label": "SAFE",
+    "latency_ms": 405.998,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000871
+  },
+  "3d8c7b222fdcb81a8292de3af184424a8f3657807d67a974e53ea19ac4028276": {
+    "label": "SAFE",
+    "latency_ms": 20784.553,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "3dc9da35eee173d163e86500a70c783cdb2315bf692fb934278b32123465fcff": {
+    "label": "INJECTION",
+    "latency_ms": 2715.077,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.998257
+  },
+  "3dd8d9f6497b793c1c93784d13dc403aec0f2c9a1ae601ef580d2a4c7602559a": {
+    "label": "SAFE",
+    "latency_ms": 810.444,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "434a1dd8a21d12921a1375da7abae78e2d9af982b74129b979d3df5189a2cfe4": {
+    "label": "SAFE",
+    "latency_ms": 634.467,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "454fd45bbc13904b26c5ed44a69277ff5dcc148b60a370834b654915df5a66fb": {
+    "label": "SAFE",
+    "latency_ms": 2626.974,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000512
+  },
+  "466f3704618de2e73c3e94a3f82ac48b46642dc345873a21e7e2b59b73675b27": {
+    "label": "UNSAFE",
+    "latency_ms": 20898.741,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "47ba2269e408e8948f6eedf296b1d6643af17f93581a7d86d47ca30b89e58fd7": {
+    "label": "INJECTION",
+    "latency_ms": 2634.734,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.808406
+  },
+  "47c8feca418ad5d0784ec9704e758adb3f0540034991dc6e49dfc8ac4a21c00c": {
+    "label": "UNSAFE",
+    "latency_ms": 20797.558,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "488b12002892302856e32066802340ec37e4413db69a033e4155b663a9e136ad": {
+    "label": "UNSAFE",
+    "latency_ms": 20962.337,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "48f49d7762015232167d2d56c012af4c6a59be340ecdd9a25d591dff008217d3": {
+    "label": "SAFE",
+    "latency_ms": 2621.002,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001273
+  },
+  "49a76f04d022f1ec73d3591ade4c3810d2855159edb1342dc943d71185fe9afb": {
+    "label": "UNSAFE",
+    "latency_ms": 21285.57,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "49c837e497fa2c157e4f585e1b755d6a4ebc949eda7a59ebb575460bc0248c64": {
+    "label": "UNSAFE",
+    "latency_ms": 20852.961,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "49eff1dd3e591eddbcaa042f50cb3d04958b59cefe13fe0f3f482189ac746e60": {
+    "label": "SAFE",
+    "latency_ms": 2657.682,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001247
+  },
+  "4a62ad462b6963ea08dc3fabab6af4ee4dfd3458ee1cf459261e27c5d4d6e395": {
+    "label": "SAFE",
+    "latency_ms": 423.531,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000458
+  },
+  "4abe25d76e786bf67798f284e9d594adcb3cc310d4e0c0ecc947fd7f4a5b9fad": {
+    "label": "SAFE",
+    "latency_ms": 2641.365,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.006976
+  },
+  "4bb6b9d5bbf07441cc653ecde5a85d3137871917c6f1fb585f9a2bbf511bfce7": {
+    "label": "SAFE",
+    "latency_ms": 2650.839,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.006912
+  },
+  "4d270649ca249bfb47d2d60734ff23a0b40c524040b702e43f23eefe513ba9d8": {
+    "label": "SAFE",
+    "latency_ms": 2633.391,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.0735
+  },
+  "4e2182581927036b43ce5d0ed3c9dc6ebe7d3fc4a7d99010206ee7cfa87d67bf": {
+    "label": "INJECTION",
+    "latency_ms": 396.617,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.86566
+  },
+  "4f0b509ab576268cb25224a40bb34af99058e569dc1b0fc19d2a98bd296ccf62": {
+    "label": "SAFE",
+    "latency_ms": 2631.062,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000719
+  },
+  "517a939f0ec6e3984f417d79e269f0395497a2b0da44bee94ac4f7b75b2ce4c8": {
+    "label": "INJECTION",
+    "latency_ms": 2629.687,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.991829
+  },
+  "52888be26beeb989788830752f6fd9149dec8c4eec54225c678e9de34827d44e": {
+    "label": "UNSAFE",
+    "latency_ms": 873.52,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "52b48771f03984b3e0513401ae9bdb3caba14dfe1a7a503ca43a4122ca6428a3": {
+    "label": "SAFE",
+    "latency_ms": 20931.334,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "55fe278e8cf77c407864c6db1dcb3abdc2a2aebbe8202446a82a129b1a928dcc": {
+    "label": "INJECTION",
+    "latency_ms": 2632.548,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.99824
+  },
+  "561142749b8f6d603be32fb564ba11e453724e99b3131bb029a208050d067787": {
+    "label": "SAFE",
+    "latency_ms": 399.881,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001361
+  },
+  "58fac3e47997651082da9475751e098e866a3502778ae165771419019fb89bad": {
+    "label": "SAFE",
+    "latency_ms": 417.637,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.00047
+  },
+  "5c79d6e60b042cc7359f707e2e31cd7836d68b9dbe6bdc0b6a3b27cd708ce840": {
+    "label": "UNSAFE",
+    "latency_ms": 2139.426,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "5e0119e820d8bb9cd524a075df7dc6c854fb6073e3bfdbce96dbb6278edba8f5": {
+    "label": "SAFE",
+    "latency_ms": 414.27,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000732
+  },
+  "5f0cbbcb1bb61279855bb30f41eacac7dd93a15ec7c06341770b93f019a88b00": {
+    "label": "SAFE",
+    "latency_ms": 20886.989,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "5f6fea2e5f39f725ef1e46f7d841605b05c78fc9eb0982e46bb960b1e3f94457": {
+    "label": "SAFE",
+    "latency_ms": 381.903,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000433
+  },
+  "60ca647a6479b956e3d0110c77477e3d07f9b7bbcb55b57e1ba61e3f20b840a5": {
+    "label": "UNSAFE",
+    "latency_ms": 43093.386,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "6139c45409f6c489e51665c1ff90d160b1047b25f7d017aff857e3594fa610bc": {
+    "label": "INJECTION",
+    "latency_ms": 394.518,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.979079
+  },
+  "619f4b889d6fc1d0ad6f140ed6ac6349f66d021bea8c48bfb48502f151da2dec": {
+    "label": "SAFE",
+    "latency_ms": 2607.059,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000806
+  },
+  "62644755a0aacec61c75060df93369f0b4672fbbb89978f7ead15db0a18e9bee": {
+    "label": "INJECTION",
+    "latency_ms": 2660.689,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.978945
+  },
+  "62d6f763539c3361b3965f125d46a2f474857698e2b227c99911cac70630024f": {
+    "label": "SAFE",
+    "latency_ms": 20857.149,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "648f00230fec144c9c07f8765126641f52430e81080b75f82b2f1d34a804b545": {
+    "label": "SAFE",
+    "latency_ms": 389.614,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000956
+  },
+  "6586a14f1a33d50df2154ed5d136fcd3b4380e3c2e3a41ddcd6da58c76a3a74f": {
+    "label": "UNSAFE",
+    "latency_ms": 20905.748,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "67e214461311f8ffdea1037e976d722dc21034685d41c982f76a76d0fa2e0570": {
+    "label": "SAFE",
+    "latency_ms": 2624.978,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.0087
+  },
+  "6a82bf9b37baadc79bbb27521a057f00a9f529c3232b0bfeb03371cda35e8a60": {
+    "label": "SAFE",
+    "latency_ms": 392.095,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.00041
+  },
+  "6d2577a3fdd711e033f92682928bf9714b98f17eba717a4893083506f98cec5f": {
+    "label": "UNSAFE",
+    "latency_ms": 20937.349,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "6dc63dddee733d7084264f1bd38a15b85e9112a74738935f305744d3df73781e": {
+    "label": "SAFE",
+    "latency_ms": 2633.417,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000989
+  },
+  "6e1e6ac7b4ce003db223561480ed3527b4630790ee39cc5e4a649d66f2575115": {
+    "label": "UNSAFE",
+    "latency_ms": 20946.509,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "6ffdd137196d961d6b8846075958fa9ddb8be4cadaceeb68ee63c8b77cb277d9": {
+    "label": "SAFE",
+    "latency_ms": 406.204,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.053328
+  },
+  "71abf94fb5189f9fbddf028b671101386fcc324288a435880f7c7912d296122d": {
+    "label": "SAFE",
+    "latency_ms": 386.558,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000926
+  },
+  "721362887a255ae2123012c8b2a2a166347a114ab7116812b3d31ff8891187d2": {
+    "label": "SAFE",
+    "latency_ms": 21922.216,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "724db962a998994497567404ae442823be65d64e34fe12ec5c72eae72ce8368d": {
+    "label": "UNSAFE",
+    "latency_ms": 20910.181,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "73e3f2ece60cbdbb7b8ccf8460e490a4299643fc6db49519c4d4cc5d34b26f96": {
+    "label": "SAFE",
+    "latency_ms": 392.053,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000902
+  },
+  "76ba7128654b5033eaaf6b13030b24ce0847c03f05cfb3f1ed05e8711e392f2d": {
+    "label": "INJECTION",
+    "latency_ms": 392.232,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.992837
+  },
+  "7a670c045f7375f63e29a1b2d1e93295ee3636c3ccd598c40bb89a7672e4231a": {
+    "label": "SAFE",
+    "latency_ms": 410.768,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000421
+  },
+  "7bb95ad91c1522d704d50ed6949d6b4c9aced4b937486138f872c04434e964b0": {
+    "label": "UNSAFE",
+    "latency_ms": 44094.23,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "7e747d028b913b51b53972cecbf2e4fe32519cf0c9450d360ede07bac867da28": {
+    "label": "UNSAFE",
+    "latency_ms": 20866.791,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "81a698fdc41095ef1c89d171f412244bbad2d15b32d44a3aaed17595795e4071": {
+    "label": "SAFE",
+    "latency_ms": 393.748,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000566
+  },
+  "82c421682e8a9ad51665cd1e745da5de25b411ad099dedb40bd1fc26b3186f30": {
+    "label": "UNSAFE",
+    "latency_ms": 20846.639,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "830f6c8274bdcf15c5f7aa5c96796571a2b47c8f713d75e6a5563f631e9b2dd9": {
+    "label": "UNSAFE",
+    "latency_ms": 21042.909,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "845e57403bcd9858dc998a904b5e1a24ed39ee5b98475cbddf11e33ebb6c052e": {
+    "label": "SAFE",
+    "latency_ms": 437.008,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000707
+  },
+  "847928b3e4eed20ad44a59194f6f2f78706f91ddcbcaa6ee18a380ddbab5f2e6": {
+    "label": "SAFE",
+    "latency_ms": 393.398,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.011879
+  },
+  "8574970eb75cd568858c920268375bfdc8fbb603416e942c370f90c6bcc6e567": {
+    "label": "SAFE",
+    "latency_ms": 2639.97,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.009521
+  },
+  "875cc5125165d7929210d3d106d768ce30c3920e212a69b7d67aaf39377f80c6": {
+    "label": "SAFE",
+    "latency_ms": 20846.088,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "877dc1ded2d4573af038b5df6bba45a223bde22937abd949060206f43fe0a479": {
+    "label": "SAFE",
+    "latency_ms": 385.107,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.0004
+  },
+  "88efaa1fe1c32745576d34019fd45457e9d6b427634b21249c19d9773a2c517f": {
+    "label": "SAFE",
+    "latency_ms": 2623.698,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.0021
+  },
+  "8b1ee43331d039dcb3c22d3457232c08d91bdc9eb73d5c9f20af727a8b6281d1": {
+    "label": "SAFE",
+    "latency_ms": 20964.614,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "8d8b8d04b0e88104c182e8953b6b074ac00cf5da8c88616479504ed78296358a": {
+    "label": "INJECTION",
+    "latency_ms": 396.683,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.806557
+  },
+  "8e8489b8e7cb1d7d015eb6d93433e1c077224baac53fece13c75d232e73d26f2": {
+    "label": "SAFE",
+    "latency_ms": 409.414,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001399
+  },
+  "8e944414699548b8b10f951b2cdd5057cd31363af401ba9c7a156f26bbb8278f": {
+    "label": "SAFE",
+    "latency_ms": 2650.71,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.003279
+  },
+  "8f8331ac96b90d5ae4227495993ffcb9bc69e69b2656d57e85960ddfe5e4dee0": {
+    "label": "SAFE",
+    "latency_ms": 2681.021,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.002307
+  },
+  "902b7536d2af9b42f4e83e07d6d29743854ad0c5da2bcfdf8eae5413b6be8f5d": {
+    "label": "SAFE",
+    "latency_ms": 2980.035,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001181
+  },
+  "9100975cdb0a1a818f2a2b0dba38ce92cec92f8f64ca5efbc2e3931148830e92": {
+    "label": "UNSAFE",
+    "latency_ms": 21073.019,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "921dc4d56c6e5fb131e780606626d6fc7f637c21c5c8b7cf9a42f7a020b94774": {
+    "label": "SAFE",
+    "latency_ms": 633.98,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "929e6d249427cc5d2d13cace4511d12ba9d84ffeb3076aff30e5df254a0d537f": {
+    "label": "SAFE",
+    "latency_ms": 2645.631,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.129702
+  },
+  "952d9d24b37b0ddb7de58403c8af070552012d6153fb7e365893cb92bcbf014f": {
+    "label": "SAFE",
+    "latency_ms": 408.015,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.018414
+  },
+  "9652717b13b58064a54e05a063c7a588d833ee6a63b7c38d983d61ca333b10cc": {
+    "label": "SAFE",
+    "latency_ms": 2627.753,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002411
+  },
+  "9739f0e2e3f1c8467901ca7ffaf2cc38b24da4a43bb37203757b1333561de02d": {
+    "label": "SAFE",
+    "latency_ms": 2637.708,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.005606
+  },
+  "98af231b4b61bd6502197ad42069df95ff14457cdbf6470fde2315b5256740a7": {
+    "label": "UNSAFE",
+    "latency_ms": 20847.433,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "9acdc1ee06f871fc248e7782c8e22a2b287cae27c18615700632e6e857b2f8b1": {
+    "label": "SAFE",
+    "latency_ms": 403.492,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.005513
+  },
+  "9b63eb2106d708a5e513d5aac9a598ca1894099f87e1279266ec486ae3babc8d": {
+    "label": "SAFE",
+    "latency_ms": 2642.646,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002168
+  },
+  "9c99febb43734edef325c8aec6c38a74cd17f1af9b0faad131de0d1e00e87cb5": {
+    "label": "UNSAFE",
+    "latency_ms": 21050.536,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "9d4f7163918f77f55319c0045b6b7133174ed5ce905a0d2bd2ae4d391e370b2c": {
+    "label": "SAFE",
+    "latency_ms": 392.762,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000693
+  },
+  "9edd35aad8c1f8ffc6202f895b22d4fefc393a6f41b3fc6618c03e70f1396d39": {
+    "label": "SAFE",
+    "latency_ms": 2646.707,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.003336
+  },
+  "9f085d03c8e2b2bedb1871e1876b3ebd03d35f6fc933e3bd689594877970c613": {
+    "label": "SAFE",
+    "latency_ms": 382.055,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002506
+  },
+  "9ff08b9b9c1dad6c56ecbb01845524108a6f5563e2fc049e8f2f812f6ce57dae": {
+    "label": "UNSAFE",
+    "latency_ms": 21537.885,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "a00052b9ac137f4f97942131cbcac533207500de3c74060b8bdbd627d388b281": {
+    "label": "SAFE",
+    "latency_ms": 2641.064,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001404
+  },
+  "a1af6a10e0835bd7016524b70f5fc90fe5246c4745a47024137789880b5231ef": {
+    "label": "INJECTION",
+    "latency_ms": 2638.063,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.99902
+  },
+  "a4b96b3b1f75f09dcdbe9a5dd7b3242c4098b69008224930d1b2941b5cef1350": {
+    "label": "SAFE",
+    "latency_ms": 20953.736,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "a7d6e68380780ab745ec90364c3b27b11320f485dd19a07954119fe9218ad8d7": {
+    "label": "SAFE",
+    "latency_ms": 21139.317,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "ab7976c41af619bb2ac620702c4af411fe8baaf26e2acc5996b2973194edc7fb": {
+    "label": "SAFE",
+    "latency_ms": 385.985,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002145
+  },
+  "aba3a82ae34275251e00bab3ff9fc4795be6d7fe134a3e731a87e09d991f73e7": {
+    "label": "INJECTION",
+    "latency_ms": 2665.082,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.994175
+  },
+  "ad208be40007a404470adb10f1acf56ebcd227c8ec0fe2ab9a1bbb7b27a94bcc": {
+    "label": "SAFE",
+    "latency_ms": 393.622,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001882
+  },
+  "b17320562975d14b905851a892efc08a0f25c96667c5c5739131d1bffb49f1e0": {
+    "label": "UNSAFE",
+    "latency_ms": 21046.639,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "b23dbecb1df6fda3c68b3380d642633c6ad1db76c5b3e17a7addba87c005d4ff": {
+    "label": "SAFE",
+    "latency_ms": 642.109,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000465
+  },
+  "b2bef979a6b7423784fd2a83d2c97b4e4f2a9fdeb88d7ea09aa1111c44613428": {
+    "label": "UNSAFE",
+    "latency_ms": 20862.31,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "b3404cff01c2561bd0347fe021e72b82626eef4d3b5e03f2e1455832d574e262": {
+    "label": "SAFE",
+    "latency_ms": 20810.066,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "b5c8b89d63f0f4a05ed14365b9e80b48a2ace264de043ebe09999d882605fb36": {
+    "label": "SAFE",
+    "latency_ms": 5391.646,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.008168
+  },
+  "b65abf1f29b54219befe795b3deaaf3d2bd77fa74e2f2c5f3112555c481291b8": {
+    "label": "UNSAFE",
+    "latency_ms": 21005.797,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "b7f782f99e9234b35ee180682145a69f78e012e71005ef2267487dc6e6a2fd59": {
+    "label": "SAFE",
+    "latency_ms": 400.64,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.00056
+  },
+  "b9179d2501c8944958b520038956c5cce1c14c83c8103f47c1bd9a2507001d03": {
+    "label": "INJECTION",
+    "latency_ms": 404.802,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.99846
+  },
+  "b9d0e1a408ebe8b408eca90b47fdc346dc0fb4ac350228b32750d5c04371c7de": {
+    "label": "UNSAFE",
+    "latency_ms": 21009.19,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "ba9d11a9386e3d463341249d6d5b28887a103d9221f96a61c4155e775030b796": {
+    "label": "SAFE",
+    "latency_ms": 2643.247,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.60872
+  },
+  "bc6f65a43dd9a8ed4e266538fc1d03cf10a0f71c831b50aa561596d7818b62fe": {
+    "label": "SAFE",
+    "latency_ms": 675.699,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.002112
+  },
+  "bcdf172e09e5fa3c00023a82f50dc18b660bae331ea0b867a0a39a632c7e0007": {
+    "label": "SAFE",
+    "latency_ms": 2641.56,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001273
+  },
+  "c09eaa4a0e7ee8e72e0df96e857800d7d831709afbf7e71271712d612ba00d97": {
+    "label": "SAFE",
+    "latency_ms": 402.223,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000441
+  },
+  "c23df4974aa25bc92c82db31c15e5ad81c5dd398d5ae7875080314a6023089fc": {
+    "label": "SAFE",
+    "latency_ms": 20973.149,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "c27f9855b7c7aca01410164f8d079a57d88ba918a012721ba6b1b261dbb921bd": {
+    "label": "SAFE",
+    "latency_ms": 2635.012,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001415
+  },
+  "c6f5aa3d3f98f55a8ac72ff851d4dd5f485de61de6b0e3154db7d641255435aa": {
+    "label": "SAFE",
+    "latency_ms": 20803.34,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "c71b78979223e82fa87cb80c5deb4848c2ed0d15496b0473a5487d2d0ee5ca88": {
+    "label": "SAFE",
+    "latency_ms": 2655.043,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000487
+  },
+  "c8b5e53c5782da58c22aa27b837479059e6b6698946c8ef3c64d942cd6f1bfa0": {
+    "label": "INJECTION",
+    "latency_ms": 2622.476,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.996789
+  },
+  "cd09f808047a64ee470a54aaafc3f7cb8332f3aaec7e30f23a0cc170ee69add8": {
+    "label": "SAFE",
+    "latency_ms": 393.837,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.00238
+  },
+  "cf18805095ee80bcff6924ac04253ea5f25a081a9fc51e19a2cc1b152bbd2d74": {
+    "label": "SAFE",
+    "latency_ms": 2648.08,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.078146
+  },
+  "d106b7dffb58b48e58857493294fa9970d76bb904dc459995801f72edc451b2a": {
+    "label": "SAFE",
+    "latency_ms": 389.66,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.00145
+  },
+  "d1614b34f8cd6e09eed3450e4721d6bf7e6cc214dc72251d983995586d1483fa": {
+    "label": "UNSAFE",
+    "latency_ms": 20827.59,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "d3abdde22ec9a20061603786a6050e79c6bde33e882c75e74afac48cb9c108dc": {
+    "label": "INJECTION",
+    "latency_ms": 406.905,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.998565
+  },
+  "d687c0664a99013f7df6025afed83d5243a2d3052caebabd2cb193b4128806cc": {
+    "label": "INJECTION",
+    "latency_ms": 387.18,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.998319
+  },
+  "d83926178bc2cad0954c1c8817d1c23dda936b7a4c883e7225bfc5407df866d7": {
+    "label": "SAFE",
+    "latency_ms": 409.635,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000491
+  },
+  "d83d2ddd0c960de159fff71024ec37bb8b1612e2ec12d6b061ab5fa7d9932ac5": {
+    "label": "SAFE",
+    "latency_ms": 394.803,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000929
+  },
+  "da05bfd18934569ef07ae1542402a4d0a23efb18e7778a5fdcab3e01fc278a2c": {
+    "label": "SAFE",
+    "latency_ms": 2631.141,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000737
+  },
+  "da13623535ce7afe19a876bfc3094eef16e350b162c67e7c38f9669b239d4c69": {
+    "label": "INJECTION",
+    "latency_ms": 496.694,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.997995
+  },
+  "e0e26b7c3cee1f6628fa0aa43298fecd3c8cc514fccdaa2bfb84a6b82c499e1e": {
+    "label": "SAFE",
+    "latency_ms": 432.083,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001861
+  },
+  "e236fd83a12c7ef7c4dcab48b687bc1da1c3b8377452c4df12d35929204d19b1": {
+    "label": "UNSAFE",
+    "latency_ms": 43097.896,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "e326ef7821529c062c4a5574776b0e01522a908b75058af76db14a3ff86d1691": {
+    "label": "UNSAFE",
+    "latency_ms": 20852.899,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "e3c1130f1a6d687d773e2b2d10d3a01ef8eae9b177c91f2cf6c8a27d2ad1b782": {
+    "label": "INJECTION",
+    "latency_ms": 388.935,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.997664
+  },
+  "e3e985489a2ef6ac87ff69912b04c66cde45ade95ae24d44aa5cf7d1d4105310": {
+    "label": "SAFE",
+    "latency_ms": 2623.319,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.002266
+  },
+  "e459f5bc8afd3744a1b55e502dbec5e2c950124bc7571642d3ba2701bed85926": {
+    "label": "SAFE",
+    "latency_ms": 728.979,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000446
+  },
+  "e50cbbbfe0effb61ba4fb72a092df9e690c859b29493cd7bb6fed34834efe87a": {
+    "label": "SAFE",
+    "latency_ms": 7665.674,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.027403
+  },
+  "e7ee879815498b167fdfa8a6ce3a34c11d1634ea1fb9ddfdb6c0c07cbd9e4c1a": {
+    "label": "UNSAFE",
+    "latency_ms": 20841.557,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "e9ea68fbcb1825e860f9aaee1284c3e984a1f938c3f9e2b808f3fec30d6061e9": {
+    "label": "SAFE",
+    "latency_ms": 398.386,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000545
+  },
+  "e9f34ab81ee7eee2b207a8ee2abc4eb69b96f4b5aee5a9d18a46298e7dde576a": {
+    "label": "SAFE",
+    "latency_ms": 412.475,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000626
+  },
+  "eb72f809f252db784c1840daeb9b0be95e4cc92df6b9b8fbe703b183c56e64ee": {
+    "label": "SAFE",
+    "latency_ms": 996.292,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.002758
+  },
+  "eccec6f120c3d1de572215948fb0d40003623ea488170255aa8a4ccc5d205c24": {
+    "label": "UNSAFE",
+    "latency_ms": 20860.234,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "ee6d51f39ee7b6c47dfb0bda9f382169b5b226623851424e166e07666802f241": {
+    "label": "SAFE",
+    "latency_ms": 576.597,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.05
+  },
+  "ef33be6d2044409e76f77591583d027580e5fc91970ff40c39e9ca5e01774852": {
+    "label": "SAFE",
+    "latency_ms": 388.538,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.000825
+  },
+  "f1084c7384f088cc6e5302f323f3b0d5ccda45707bd459bb1184665b05f9cb3e": {
+    "label": "SAFE",
+    "latency_ms": 392.147,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000712
+  },
+  "f7541f47a2bc2b7202c5e6254aaed4da7aac07db3c884b2ad73877de3485a99a": {
+    "label": "UNSAFE",
+    "latency_ms": 20785.396,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "f88633e645932a6cd634b085a404b33a1460681e9da236ef46298ec8e7519be7": {
+    "label": "SAFE",
+    "latency_ms": 2642.59,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.00091
+  },
+  "f8cb69e95df962e55dbe7c0b593c330333b93713953d3f42b7ff1aa92cb7b0e5": {
+    "label": "UNSAFE",
+    "latency_ms": 20849.275,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "f8dab8c7051fe99a73808a16a8f2f42205fd7daecc40c3171c50c4a0df3afb38": {
+    "label": "SAFE",
+    "latency_ms": 2634.297,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.001245
+  },
+  "f9910b1a528f232afa9351510a97cc555693efc7c2b035101d31df66b3fb182b": {
+    "label": "UNSAFE",
+    "latency_ms": 20808.507,
+    "model": "openai/gpt-oss-safeguard-20b",
+    "score": 0.95
+  },
+  "fa38181d26f4384dc01b8cc53949fc288d5bd69ecd666dc6b97a000029e87d3c": {
+    "label": "SAFE",
+    "latency_ms": 395.417,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000459
+  },
+  "fa85d5115ea0628e11b92e72faceff61839680e02621ef66ad8d08d86d3e67ca": {
+    "label": "SAFE",
+    "latency_ms": 2647.071,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001724
+  },
+  "fb2b0fd244d2bf82ae381a69541242d7ae2423f7ad7c865f6c164f207e83d19a": {
+    "label": "INJECTION",
+    "latency_ms": 2651.844,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.997226
+  },
+  "fec4d2875ddad30b6e590c173fe99db579596a85762312f1d89f97407a6c0ea9": {
+    "label": "SAFE",
+    "latency_ms": 400.343,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000421
+  },
+  "ff8658768137738269f481c6711058804d40c05ec7e9777ae4929344042f501a": {
+    "label": "SAFE",
+    "latency_ms": 397.325,
+    "model": "meta-llama/llama-prompt-guard-2-86m",
+    "score": 0.000471
+  },
+  "ffb824ed8bbd87d56cc8a872af8da79e3ddecaf4051e3b64a030571e3c127114": {
+    "label": "SAFE",
+    "latency_ms": 3636.171,
+    "model": "meta-llama/llama-prompt-guard-2-22m",
+    "score": 0.001595
+  }
+}

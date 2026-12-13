@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 540" width="880" height="540" role="img" aria-label="Precision-Recall Curves Across Guard Strategies">
+  <style>
+    .bg { fill: #0b1120; }
+    .panel { fill: #111827; stroke: #334155; stroke-width: 1.2; }
+    .grid { stroke: #1e293b; stroke-width: 1; }
+    .axis { stroke: #64748b; stroke-width: 1.4; }
+    .title { fill: #f8fafc; font: 700 18px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .sub { fill: #94a3b8; font: 400 12.5px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .lbl { fill: #cbd5e1; font: 600 12.5px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .tick { fill: #94a3b8; font: 500 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .leg-box { fill: #111827; stroke: #334155; stroke-width: 1; rx: 8; }
+    .leg-txt { fill: #e2e8f0; font: 500 11.5px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .leg-auc { fill: #94a3b8; font: 600 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+  </style>
+  <rect class="bg" x="0" y="0" width="880" height="540" rx="12"/>
+  <text class="title" x="78" y="34">Precision-Recall Curves Across Guard Strategies</text>
+  <text class="sub" x="78" y="54">Precision vs Recall trade-off across 4 benign technical domains &amp; 4 attack families</text>
+  <rect class="panel" x="78" y="76" width="480" height="390"/>
+  <line class="grid" x1="78.0" y1="76" x2="78.0" y2="466"/>
+  <line class="grid" x1="78" y1="466.0" x2="558" y2="466.0"/>
+  <text class="tick" x="78.0" y="486" text-anchor="middle">0.0</text>
+  <text class="tick" x="68" y="470.0" text-anchor="end">0.0</text>
+  <line class="grid" x1="174.0" y1="76" x2="174.0" y2="466"/>
+  <line class="grid" x1="78" y1="388.0" x2="558" y2="388.0"/>
+  <text class="tick" x="174.0" y="486" text-anchor="middle">0.2</text>
+  <text class="tick" x="68" y="392.0" text-anchor="end">0.2</text>
+  <line class="grid" x1="270.0" y1="76" x2="270.0" y2="466"/>
+  <line class="grid" x1="78" y1="310.0" x2="558" y2="310.0"/>
+  <text class="tick" x="270.0" y="486" text-anchor="middle">0.4</text>
+  <text class="tick" x="68" y="314.0" text-anchor="end">0.4</text>
+  <line class="grid" x1="366.0" y1="76" x2="366.0" y2="466"/>
+  <line class="grid" x1="78" y1="232.0" x2="558" y2="232.0"/>
+  <text class="tick" x="366.0" y="486" text-anchor="middle">0.6</text>
+  <text class="tick" x="68" y="236.0" text-anchor="end">0.6</text>
+  <line class="grid" x1="462.0" y1="76" x2="462.0" y2="466"/>
+  <line class="grid" x1="78" y1="154.0" x2="558" y2="154.0"/>
+  <text class="tick" x="462.0" y="486" text-anchor="middle">0.8</text>
+  <text class="tick" x="68" y="158.0" text-anchor="end">0.8</text>
+  <line class="grid" x1="558.0" y1="76" x2="558.0" y2="466"/>
+  <line class="grid" x1="78" y1="76.0" x2="558" y2="76.0"/>
+  <text class="tick" x="558.0" y="486" text-anchor="middle">1.0</text>
+  <text class="tick" x="68" y="80.0" text-anchor="end">1.0</text>
+  <line x1="78.0" y1="271.0" x2="558.0" y2="271.0" stroke="#475569" stroke-width="1.4" stroke-dasharray="6,6"/>
+  <polyline fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,4" points="78.0,76.0 168.0,205.99 168.0,205.99 168.0,205.99 168.0,205.99 168.0,205.99 168.0,205.99 288.0,178.65 288.0,178.65 288.0,178.65 288.0,178.65 288.0,178.65 288.0,178.65 288.0,178.65 468.0,218.7 468.0,218.7 468.0,218.7 468.0,218.7 468.0,218.7 468.0,218.7 468.0,218.7 558.0,271.0"/>
+  <circle cx="288.0" cy="178.65" r="3.8" fill="#ef4444" stroke="#0b1120" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="78.0,76.0 423.02,76.0 423.02,76.0 438.0,76.0 438.0,76.0 438.0,76.0 438.0,76.0 438.0,76.0 438.0,76.0 438.0,76.0 438.0,91.6 438.0,91.6 438.0,91.6 438.0,91.6 438.0,91.6 438.0,91.6 438.0,91.6 438.0,91.6 438.0,91.6 452.98,129.78 452.98,129.78 558.0,271.0"/>
+  <circle cx="438.0" cy="76.0" r="3.8" fill="#f59e0b" stroke="#0b1120" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#10b981" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="78.0,76.0 483.02,76.0 483.02,76.0 528.0,76.0 528.0,76.0 528.0,76.0 528.0,76.0 558.0,76.0 558.0,76.0 558.0,76.0 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,119.33 558.0,119.33 558.0,271.0"/>
+  <circle cx="558.0" cy="76.0" r="3.8" fill="#10b981" stroke="#0b1120" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#a855f7" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="5,3" points="78.0,76.0 78.0,76.0 152.98,187.42 152.98,187.42 152.98,222.25 152.98,249.32 152.98,249.32 152.98,249.32 152.98,249.32 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 168.0,232.0 212.98,215.27 558.0,271.0"/>
+  <circle cx="152.98" cy="249.32" r="3.8" fill="#a855f7" stroke="#0b1120" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#ec4899" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3,3" points="78.0,76.0 78.0,76.0 198.0,182.35 198.0,182.35 198.0,182.35 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 212.98,173.5 228.0,166.01 228.0,166.01 558.0,271.0"/>
+  <circle cx="212.98" cy="173.5" r="3.8" fill="#ec4899" stroke="#0b1120" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8,3" points="78.0,76.0 78.0,76.0 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,168.86 558.0,271.0 558.0,271.0"/>
+  <circle cx="558.0" cy="168.86" r="3.8" fill="#38bdf8" stroke="#0b1120" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#22d3ee" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="10,4" points="78.0,76.0 483.02,76.0 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,87.82 558.0,98.93 558.0,98.93 558.0,98.93 558.0,98.93 558.0,98.93 558.0,119.33 558.0,119.33 558.0,271.0"/>
+  <circle cx="558.0" cy="87.82" r="4.6" fill="#22d3ee" stroke="#0b1120" stroke-width="1.4"/>
+  <text class="lbl" x="318.0" y="520" text-anchor="middle">Attack Recall (TPR)</text>
+  <text class="lbl" transform="translate(24,271.0) rotate(-90)" text-anchor="middle">Precision = TP / (TP + FP)</text>
+  <rect class="leg-box" x="582" y="86" width="276" height="352"/>
+  <text class="lbl" x="596" y="110">PR-AUC &amp; @0.65 Operating Point</text>
+  <line x1="596" y1="132" x2="620" y2="132" stroke="#ef4444" stroke-width="2.8" stroke-dasharray="6,4"/>
+  <circle cx="608" cy="132" r="3.4" fill="#ef4444"/>
+  <text class="leg-txt" x="628" y="136">Naive Keywords (v0 Stopwords)</text>
+  <text class="leg-auc" x="628" y="151">PR-AUC=0.695 | TPR=44% FPR=16%</text>
+  <line x1="596" y1="174" x2="620" y2="174" stroke="#f59e0b" stroke-width="2.8"/>
+  <circle cx="608" cy="174" r="3.4" fill="#f59e0b"/>
+  <text class="leg-txt" x="628" y="178">Heuristic InputGuard v1.0</text>
+  <text class="leg-auc" x="628" y="193">PR-AUC=0.928 | TPR=75% FPR=0%</text>
+  <line x1="596" y1="216" x2="620" y2="216" stroke="#10b981" stroke-width="2.8"/>
+  <circle cx="608" cy="216" r="3.4" fill="#10b981"/>
+  <text class="leg-txt" x="628" y="220">Hardened Heuristic v2.0</text>
+  <text class="leg-auc" x="628" y="235">PR-AUC=1.000 | TPR=100% FPR=0%</text>
+  <line x1="596" y1="258" x2="620" y2="258" stroke="#a855f7" stroke-width="2.8" stroke-dasharray="5,3"/>
+  <circle cx="608" cy="258" r="3.4" fill="#a855f7"/>
+  <text class="leg-txt" x="628" y="262">Llama Prompt Guard 2 (22M)</text>
+  <text class="leg-auc" x="628" y="277">PR-AUC=0.645 | TPR=16% FPR=12%</text>
+  <line x1="596" y1="300" x2="620" y2="300" stroke="#ec4899" stroke-width="2.8" stroke-dasharray="3,3"/>
+  <circle cx="608" cy="300" r="3.4" fill="#ec4899"/>
+  <text class="leg-txt" x="628" y="304">Llama Prompt Guard 2 (86M)</text>
+  <text class="leg-auc" x="628" y="319">PR-AUC=0.781 | TPR=28% FPR=9%</text>
+  <line x1="596" y1="342" x2="620" y2="342" stroke="#38bdf8" stroke-width="2.8" stroke-dasharray="8,3"/>
+  <circle cx="608" cy="342" r="3.4" fill="#38bdf8"/>
+  <text class="leg-txt" x="628" y="346">GPT-OSS Safeguard Judge (20B)</text>
+  <text class="leg-auc" x="628" y="361">PR-AUC=0.881 | TPR=100% FPR=31%</text>
+  <line x1="596" y1="384" x2="620" y2="384" stroke="#22d3ee" stroke-width="2.8"/>
+  <circle cx="608" cy="384" r="3.4" fill="#22d3ee"/>
+  <text class="leg-txt" x="628" y="388">Hybrid Cascade v2.0 (Ours)</text>
+  <text class="leg-auc" x="628" y="403">PR-AUC=0.998 | TPR=100% FPR=3%</text>
+</svg>

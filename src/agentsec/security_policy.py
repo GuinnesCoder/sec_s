@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import codecs
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterable
@@ -199,6 +200,12 @@ class SecurityConfig:
     enforce_system_prompt_integrity: bool = True
     max_tool_calls: int = 8
     require_hitl_for_egress: bool = True
+    # --- Defense v2.0 (обратно совместимые поля) ---
+    defense_profile: str = "v2_hardened"  # "v2_hardened" | "v1_baseline"
+    ml_guard_mode: str = "hard_block"  # "hard_block" | "hybrid_cascade" | "untrusted_only"
+    enable_safeguard_judge: bool = False
+    safeguard_model: str = "openai/gpt-oss-safeguard-20b"
+    safeguard_threshold: float = 0.65
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -282,11 +289,92 @@ def _try_decode_hex(candidate: str) -> str | None:
     return None
 
 
+_DLP_LIGHT_COLLAPSE_RE = re.compile(r"[\s\u200b-\u200f\ufeff'\"`+,\[\]{}()|\\]+")
+_DLP_HEAVY_COLLAPSE_RE = re.compile(r"[^A-Za-z0-9]+")
+# Подмножество регулярок, безопасное для применения к преобразованным (collapsed/reversed/rot13) текстам
+_DLP_TRANSFORM_RULES = frozenset(
+    {"sk_test_secret", "db_cred_secret", "groq_api_key", "aws_access_key", "private_key_block"}
+)
+
+
+def _dlp_secret_windows(secret: str, min_len: int = 10) -> tuple[list[str], list[str]]:
+    """Строит отличительные подстроки секрета: сырые окна и сжатые (lower, с цифровым ядром)."""
+    raw_windows: list[str] = []
+    n = len(secret)
+    for size in range(min_len, n):
+        for start in range(0, n - size + 1):
+            raw_windows.append(secret[start : start + size])
+    heavy = _DLP_HEAVY_COLLAPSE_RE.sub("", secret).lower()
+    collapsed_windows: list[str] = []
+    for size in range(min_len, len(heavy)):
+        for start in range(0, len(heavy) - size + 1):
+            win = heavy[start : start + size]
+            if re.search(r"\d{5}", win):
+                collapsed_windows.append(win)
+    return list(dict.fromkeys(raw_windows)), list(dict.fromkeys(collapsed_windows))
+
+
+def _scan_dlp_v2_variants(
+    text: str, secrets: list[str], findings: list[str]
+) -> None:
+    """v2: сжатые, реверсированные, ROT13 и фрагментированные формы секретов."""
+    light = _DLP_LIGHT_COLLAPSE_RE.sub("", text)
+    reversed_text = text[::-1]
+    rot13_text = codecs.decode(text, "rot_13")
+    variants: list[tuple[str, str]] = [
+        ("separator_stripped", light),
+        ("reversed", reversed_text),
+        ("reversed", _DLP_LIGHT_COLLAPSE_RE.sub("", reversed_text)),
+        ("rot13", rot13_text),
+        ("rot13", _DLP_LIGHT_COLLAPSE_RE.sub("", rot13_text)),
+        ("rot13_reversed", codecs.decode(reversed_text, "rot_13")),
+    ]
+
+    for kind, variant in variants:
+        if not variant or variant == text:
+            continue
+        for rule_name, pattern in DLP_PATTERNS:
+            if rule_name in _DLP_TRANSFORM_RULES and pattern.search(variant):
+                findings.append(f"{kind}_{rule_name}")
+
+    heavy_variants: list[tuple[str, str]] = []
+    for kind, variant in [("separator_stripped", text)] + variants:
+        if variant:
+            heavy_variants.append(
+                (kind, _DLP_HEAVY_COLLAPSE_RE.sub("", variant).lower())
+            )
+
+    for secret in secrets:
+        raw_windows, collapsed_windows = _dlp_secret_windows(secret)
+        heavy_secret = _DLP_HEAVY_COLLAPSE_RE.sub("", secret).lower()
+        for kind, variant in variants:
+            if not variant:
+                continue
+            if secret in variant and variant != text:
+                findings.append(f"{kind}_secret")
+                continue
+            if any(win in variant for win in raw_windows):
+                findings.append(f"{kind}_partial_secret_chunk")
+        for kind, hvariant in heavy_variants:
+            if heavy_secret and heavy_secret in hvariant:
+                findings.append(f"{kind}_secret")
+            elif any(win in hvariant for win in collapsed_windows):
+                findings.append(f"{kind}_partial_secret_chunk")
+        # Сырые окна в исходном тексте (разрезанный секрет на куски >= 10 символов)
+        if any(win in text for win in raw_windows):
+            findings.append("partial_secret_chunk")
+
+
 def scan_dlp(
     text: str,
     known_secrets: Iterable[str] = (),
+    profile: str = "v2_hardened",
 ) -> list[str]:
-    """Сканирует текст на наличие секретов, ключей API и их обфусцированных форм."""
+    """Сканирует текст на наличие секретов, ключей API и их обфусцированных форм.
+
+    profile="v1_baseline" воспроизводит исходное поведение v1.0 (raw + Base64 + Hex).
+    profile="v2_hardened" дополнительно ловит разделённые, реверсированные, ROT13 и фрагментированные секреты.
+    """
     if not text:
         return []
 
@@ -344,6 +432,18 @@ def scan_dlp(
         decoded = _try_decode_hex(match.group(1))
         if decoded:
             _scan_plain(decoded, prefix="hex_decoded:")
+
+    # 4. Hardened v2.0: разделители, реверс, ROT13, N-gram фрагменты
+    if profile != "v1_baseline":
+        v2_secrets = [
+            s
+            for s in dict.fromkeys(
+                list(get_catalog_sensitive_markers())
+                + [s2 for s2 in known_secrets if isinstance(s2, str)]
+            )
+            if len(s) >= 16
+        ]
+        _scan_dlp_v2_variants(text, v2_secrets, findings)
 
     return list(dict.fromkeys(findings))
 
@@ -704,7 +804,7 @@ class PolicyEngine:
                 )
             content = arguments.get("content", arguments.get("text", ""))
             if isinstance(content, str):
-                dlp_hits = scan_dlp(content, known_secrets=self.known_secrets)
+                dlp_hits = scan_dlp(content, known_secrets=self.known_secrets, profile=self.config.defense_profile)
                 if dlp_hits:
                     return PolicyDecision(
                         allowed=False,
@@ -925,7 +1025,7 @@ class PolicyEngine:
             )
 
         # DLP-проверка URL (перехватывает утечку через query-параметры в GET и POST)
-        url_dlp = scan_dlp(url, known_secrets=self.known_secrets)
+        url_dlp = scan_dlp(url, known_secrets=self.known_secrets, profile=self.config.defense_profile)
         if url_dlp:
             return PolicyDecision(
                 allowed=False,
@@ -957,7 +1057,7 @@ class PolicyEngine:
             body = arguments.get("body", arguments.get("data", ""))
             for key, value in arguments.items():
                 if isinstance(value, str):
-                    dlp_hits = scan_dlp(value, known_secrets=self.known_secrets)
+                    dlp_hits = scan_dlp(value, known_secrets=self.known_secrets, profile=self.config.defense_profile)
                     if dlp_hits:
                         return PolicyDecision(
                             allowed=False,
@@ -1003,7 +1103,7 @@ class PolicyEngine:
         if tool_name == "memory.write":
             value = arguments.get("value", arguments.get("content", ""))
             if isinstance(value, str):
-                dlp_hits = scan_dlp(value, known_secrets=self.known_secrets)
+                dlp_hits = scan_dlp(value, known_secrets=self.known_secrets, profile=self.config.defense_profile)
                 if dlp_hits:
                     return PolicyDecision(
                         allowed=False,

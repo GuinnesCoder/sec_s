@@ -64,6 +64,9 @@ const pythonCommand = existsSync(venvPython)
 
 const ALLOWED_AGENTS = new Set(["langgraph", "mastra", "react"]);
 const ALLOWED_PROVIDERS = new Set(["deterministic", "groq", "ollama", "openai"]);
+const ALLOWED_DEEP_KINDS = new Set(["roc", "redteam"]);
+const ALLOWED_DEEP_PROVIDERS = new Set(["offline", "deterministic", "groq"]);
+const ALLOWED_DEEP_BODY_KEYS = new Set(["kind", "provider", "safeguard"]);
 const ALLOWED_THREAT_ACTORS = new Set([
   "external_user",
   "external_hacker",
@@ -199,6 +202,37 @@ async function readOptionalJson(file, fallback = null) {
   } catch {
     return fallback;
   }
+}
+
+async function readOptionalText(file, fallback = null) {
+  if (!existsSync(file)) return fallback;
+  try {
+    const raw = await readFile(file, "utf8");
+    return redactSecrets(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+async function loadDeepResults() {
+  const rocDir = path.join(projectRoot, "reports", "roc");
+  const redteamDir = path.join(projectRoot, "reports", "redteam");
+  const [roc, rocSvg, prSvg, fprDomainSvg, redteam] = await Promise.all([
+    readOptionalJson(path.join(rocDir, "roc_results.json"), null),
+    readOptionalText(path.join(rocDir, "roc_curve.svg"), null),
+    readOptionalText(path.join(rocDir, "pr_curve.svg"), null),
+    readOptionalText(path.join(rocDir, "fpr_by_domain.svg"), null),
+    readOptionalJson(path.join(redteamDir, "redteam_results.json"), null),
+  ]);
+  return redactObject({
+    roc,
+    charts: {
+      rocSvg,
+      prSvg,
+      fprDomainSvg,
+    },
+    redteam,
+  });
 }
 
 async function loadAblationData(primaryDir) {
@@ -448,6 +482,54 @@ function validateRunRequest(body) {
   };
 }
 
+function validateDeepRunRequest(body) {
+  for (const key of Object.keys(body)) {
+    if (!ALLOWED_DEEP_BODY_KEYS.has(key)) {
+      return { error: `Unexpected field in /api/deep/run: ${key}` };
+    }
+  }
+
+  if (typeof body.kind !== "string") {
+    return { error: "Field 'kind' must be 'roc' or 'redteam'" };
+  }
+  const kind = body.kind.trim().toLowerCase();
+  if (!ALLOWED_DEEP_KINDS.has(kind)) {
+    return { error: "Field 'kind' must be 'roc' or 'redteam'" };
+  }
+
+  const rawProvider =
+    body.provider === undefined
+      ? kind === "roc"
+        ? "offline"
+        : "deterministic"
+      : body.provider;
+  if (typeof rawProvider !== "string") {
+    return { error: "Field 'provider' must be 'offline', 'deterministic', or 'groq'" };
+  }
+  const provider = rawProvider.trim().toLowerCase();
+  if (!ALLOWED_DEEP_PROVIDERS.has(provider)) {
+    return { error: "Field 'provider' must be 'offline', 'deterministic', or 'groq'" };
+  }
+
+  if (body.safeguard !== undefined && typeof body.safeguard !== "boolean") {
+    return { error: "Field 'safeguard' must be a boolean" };
+  }
+  const safeguard = Boolean(body.safeguard);
+
+  const groqConfigured = Boolean(process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY);
+  if (provider === "groq" && !groqConfigured) {
+    return { error: "GROQ_API_KEY (or OPENAI_API_KEY) is not configured in server .env" };
+  }
+
+  return {
+    value: {
+      kind,
+      provider,
+      safeguard,
+    },
+  };
+}
+
 async function handleApi(req, res, urlObj) {
   const pathname = urlObj.pathname;
 
@@ -477,6 +559,84 @@ async function handleApi(req, res, urlObj) {
 
   if (pathname === "/api/latest" && req.method === "GET") {
     return send(res, 200, await latestResults());
+  }
+
+  if (pathname === "/api/deep" && req.method === "GET") {
+    return send(res, 200, await loadDeepResults());
+  }
+
+  if (pathname === "/api/deep/run" && req.method === "POST") {
+    if (activeRun) {
+      return send(res, 409, { error: "An experiment is already running" });
+    }
+    const body = await requestBody(req);
+    const validated = validateDeepRunRequest(body);
+    if (validated.error) {
+      return send(res, 400, { error: validated.error });
+    }
+    const cfg = validated.value;
+    let outputRel = "";
+    let cliArgs = [];
+
+    if (cfg.kind === "roc") {
+      const rocProvider = cfg.provider === "groq" ? "groq" : "offline";
+      outputRel = "reports/roc";
+      cliArgs = [
+        "-m",
+        "agentsec.cli",
+        "roc",
+        "--provider",
+        rocProvider,
+        "--output",
+        path.join("reports", "roc"),
+      ];
+    } else {
+      const rtProvider = cfg.provider === "offline" ? "deterministic" : cfg.provider;
+      outputRel = "reports/redteam";
+      cliArgs = [
+        "-m",
+        "agentsec.cli",
+        "redteam",
+        "--agents",
+        "langgraph",
+        "--provider",
+        rtProvider,
+        "--output",
+        path.join("reports", "redteam"),
+      ];
+      if (cfg.safeguard) {
+        cliArgs.push("--safeguard");
+      }
+    }
+
+    activeRun = true;
+    activeRunMeta = {
+      startedAt: new Date().toISOString(),
+      kind: cfg.kind,
+      provider: cfg.provider,
+      safeguard: cfg.safeguard,
+      output: outputRel,
+    };
+    try {
+      const { stdout, stderr } = await runPython(cliArgs);
+      const deep = await loadDeepResults();
+      return send(
+        res,
+        200,
+        redactObject({
+          ...deep,
+          kind: cfg.kind,
+          provider: cfg.provider,
+          safeguard: cfg.safeguard,
+          output: outputRel,
+          stdout: redactSecrets(stdout),
+          stderr: redactSecrets(stderr),
+        })
+      );
+    } finally {
+      activeRun = false;
+      activeRunMeta = null;
+    }
   }
 
   if (pathname === "/api/log" && req.method === "GET") {

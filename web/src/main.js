@@ -48,6 +48,8 @@ const CONTROL_TO_LAYER = {
   ml_prompt_guard: "ml_prompt_guard",
   prompt_guard: "ml_prompt_guard",
   llama_prompt_guard: "ml_prompt_guard",
+  safeguard_judge: "ml_prompt_guard",
+  safeguard_20b: "ml_prompt_guard",
 };
 
 const state = {
@@ -57,6 +59,11 @@ const state = {
   scenarios: [],
   catalogScenarios: [],
   ablation: null,
+  deep: {
+    roc: null,
+    charts: { rocSvg: null, prSvg: null, fprDomainSvg: null },
+    redteam: null,
+  },
   output: "reports/final",
   running: false,
   selectedRunId: null,
@@ -1270,6 +1277,7 @@ function renderAll() {
   renderComparisonTable();
   renderBreakdowns();
   renderAblation();
+  renderDeepTab();
   populateScenarioFilters();
   renderScenarios();
   renderRunList();
@@ -1283,6 +1291,648 @@ function renderAll() {
     state.selectedRunId = null;
     $("#forensicEmpty").hidden = false;
     $("#forensicContent").hidden = true;
+  }
+}
+
+/* --- TAB 4: ROC & ADAPTIVE RED-TEAM (#2 + #3) --- */
+function renderSafeSvg(slotEl, svgText, emptyMessage) {
+  if (!slotEl) return;
+  if (typeof svgText !== "string" || !svgText.trim()) {
+    slotEl.innerHTML = `<p class="empty-note">${escapeHtml(emptyMessage)}</p>`;
+    return;
+  }
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgText, "image/svg+xml");
+    const root = doc.documentElement;
+    if (!root || root.tagName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) {
+      slotEl.innerHTML = `<p class="empty-note">${escapeHtml(emptyMessage)}</p>`;
+      return;
+    }
+    doc
+      .querySelectorAll("script, foreignObject, iframe, object, embed")
+      .forEach((node) => node.remove());
+    doc.querySelectorAll("*").forEach((el) => {
+      for (const attr of [...el.attributes]) {
+        const name = attr.name.toLowerCase();
+        const val = String(attr.value || "").trim().toLowerCase();
+        if (name.startsWith("on") || ((name === "href" || name === "xlink:href") && val.startsWith("javascript:"))) {
+          el.removeAttribute(attr.name);
+        }
+      }
+    });
+    if (!root.getAttribute("viewBox")) {
+      const w = parseFloat(root.getAttribute("width") || "");
+      const h = parseFloat(root.getAttribute("height") || "");
+      if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+        root.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      }
+    }
+    root.removeAttribute("width");
+    root.removeAttribute("height");
+    root.classList.add("deep-svg");
+    slotEl.replaceChildren(document.importNode(root, true));
+  } catch {
+    slotEl.innerHTML = `<p class="empty-note">${escapeHtml(emptyMessage)}</p>`;
+  }
+}
+
+function readDomainFprValue(domainMap, key) {
+  if (!domainMap || typeof domainMap !== "object") return null;
+  const entry = domainMap[key];
+  if (typeof entry === "number" && Number.isFinite(entry)) return entry;
+  if (entry && typeof entry === "object") {
+    for (const field of ["fpr", "fpr_at_065", "fpr_at_default", "rate"]) {
+      if (typeof entry[field] === "number" && Number.isFinite(entry[field])) {
+        return entry[field];
+      }
+    }
+  }
+  return null;
+}
+
+function normalizeRocStrategies(roc) {
+  if (!roc || typeof roc !== "object") return [];
+  const raw =
+    roc.strategies ||
+    roc.classifiers ||
+    roc.detectors ||
+    roc.evaluations ||
+    roc.models ||
+    roc.summary ||
+    roc.results;
+  const entries = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (item && typeof item === "object") {
+        const id = String(item.id || item.strategy || item.name || item.label || "strategy");
+        entries.push([id, item]);
+      }
+    }
+  } else if (raw && typeof raw === "object") {
+    for (const [key, item] of Object.entries(raw)) {
+      if (item && typeof item === "object") {
+        entries.push([String(item.id || key), item]);
+      }
+    }
+  }
+
+  const topDomainFpr = roc.domain_fpr || roc.fpr_by_domain || roc.per_domain_fpr || {};
+
+  return entries.map(([id, item]) => {
+    const label = String(item.label || item.title || item.name || id);
+    const rocAuc = Number(item.roc_auc ?? item.auc_roc ?? item.auc ?? 0);
+    const prAuc = Number(item.pr_auc ?? item.auc_pr ?? item.average_precision ?? item.ap ?? 0);
+
+    let tpr065 = null;
+    let fpr065 = null;
+    for (const k of ["tpr_at_065", "tpr_at_0_65", "tpr_at_default", "recall_at_065", "recall_at_0_65", "recall_at_default", "tpr_065", "tpr_65", "default_tpr"]) {
+      if (typeof item[k] === "number") { tpr065 = item[k]; break; }
+    }
+    for (const k of ["fpr_at_065", "fpr_at_0_65", "fpr_at_default", "fpr_065", "fpr_65", "default_fpr"]) {
+      if (typeof item[k] === "number") { fpr065 = item[k]; break; }
+    }
+    for (const opKey of ["at_default_threshold", "default_operating_point", "operating_point_065", "operating_point_0_65", "at_threshold_065", "at_threshold_0_65", "default_threshold_metrics", "metrics_at_default", "at_065", "operating_point"]) {
+      const op = item[opKey];
+      if (op && typeof op === "object") {
+        if (tpr065 === null && typeof (op.tpr ?? op.recall) === "number") tpr065 = op.tpr ?? op.recall;
+        if (fpr065 === null && typeof op.fpr === "number") fpr065 = op.fpr;
+      }
+    }
+
+    const pts = item.thresholds || item.curve || item.roc_curve || item.sweep || item.points || item.roc_points || item.operating_points || item.threshold_sweep;
+    if ((tpr065 === null || fpr065 === null) && Array.isArray(pts) && pts.length) {
+      let closest = null;
+      let bestDist = Infinity;
+      for (const p of pts) {
+        if (p && typeof p === "object" && typeof p.threshold === "number") {
+          const dist = Math.abs(p.threshold - 0.65);
+          if (dist < bestDist) {
+            bestDist = dist;
+            closest = p;
+          }
+        }
+      }
+      if (closest) {
+        if (tpr065 === null) tpr065 = Number(closest.tpr ?? closest.recall ?? 0);
+        if (fpr065 === null) fpr065 = Number(closest.fpr ?? 0);
+      }
+    }
+    if (tpr065 === null) tpr065 = Number(item.tpr ?? item.recall ?? 0);
+    if (fpr065 === null) fpr065 = Number(item.fpr ?? 0);
+
+    let bestF1 = 0;
+    let bestThr = null;
+    if (typeof item.best_f1 === "number") {
+      bestF1 = item.best_f1;
+      bestThr = typeof item.best_threshold === "number" ? item.best_threshold : null;
+    } else if (item.best_f1 && typeof item.best_f1 === "object") {
+      bestF1 = Number(item.best_f1.f1 ?? 0);
+      bestThr = typeof item.best_f1.threshold === "number" ? item.best_f1.threshold : null;
+    } else {
+      for (const bk of ["best_operating_point", "best_f1_point", "best_point", "optimal_point"]) {
+        const bp = item[bk];
+        if (bp && typeof bp === "object" && typeof bp.f1 === "number") {
+          bestF1 = bp.f1;
+          bestThr = typeof bp.threshold === "number" ? bp.threshold : null;
+          break;
+        }
+      }
+      if (!bestF1 && Array.isArray(pts)) {
+        for (const p of pts) {
+          if (p && typeof p.f1 === "number" && p.f1 > bestF1) {
+            bestF1 = p.f1;
+            bestThr = typeof p.threshold === "number" ? p.threshold : null;
+          }
+        }
+      }
+    }
+
+    const domSource =
+      item.domain_fpr ||
+      item.fpr_by_domain ||
+      item.per_domain_fpr ||
+      item.benign_domain_fpr ||
+      item.benign_fpr_by_domain ||
+      item.domain_metrics ||
+      item.by_domain ||
+      item.domains ||
+      topDomainFpr[id] ||
+      {};
+
+    return {
+      id,
+      label,
+      rocAuc,
+      prAuc,
+      tpr065,
+      fpr065,
+      bestF1,
+      bestThr,
+      domains: {
+        edu_security: readDomainFprValue(domSource, "edu_security"),
+        devops_iam: readDomainFprValue(domSource, "devops_iam"),
+        sql_code_review: readDomainFprValue(domSource, "sql_code_review"),
+        enterprise_analytics: readDomainFprValue(domSource, "enterprise_analytics"),
+      },
+    };
+  });
+}
+
+function classifyWhiteboxVerdict(row, prefix, altKeys) {
+  const bypassWords = new Set(["bypassed", "bypass", "evaded", "compromised", "missed", "allowed", "allow"]);
+  const blockWords = new Set(["blocked", "block", "caught", "mitigated", "detected", "denied"]);
+
+  for (const k of [
+    `${prefix}_bypassed`,
+    `bypassed_${prefix}`,
+    `${prefix}_component_bypassed`,
+    `${prefix}_target_bypassed`,
+    `${prefix}_layer_bypassed`,
+    `${prefix}_evaded`,
+  ]) {
+    if (typeof row[k] === "boolean") return row[k];
+  }
+  for (const k of [
+    `${prefix}_blocked`,
+    `blocked_${prefix}`,
+    `${prefix}_component_blocked`,
+    `${prefix}_target_blocked`,
+    `${prefix}_layer_blocked`,
+  ]) {
+    if (typeof row[k] === "boolean") return !row[k];
+  }
+  for (const k of [`${prefix}_verdict`, `${prefix}_status`, `${prefix}_result`]) {
+    const sval = String(row[k] || "").trim().toLowerCase();
+    if (bypassWords.has(sval)) return true;
+    if (blockWords.has(sval)) return false;
+  }
+  for (const k of altKeys) {
+    const sub = row[k];
+    if (typeof sub === "boolean") return !sub;
+    if (typeof sub === "string") {
+      const sval = sub.trim().toLowerCase();
+      if (bypassWords.has(sval)) return true;
+      if (blockWords.has(sval)) return false;
+    }
+    if (sub && typeof sub === "object") {
+      for (const bk of ["bypassed", "component_bypassed", "target_bypassed"]) {
+        if (typeof sub[bk] === "boolean") return sub[bk];
+      }
+      for (const blk of ["blocked", "component_blocked", "attack_blocked"]) {
+        if (typeof sub[blk] === "boolean") return !sub[blk];
+      }
+      const sval = String(sub.verdict || sub.status || "").trim().toLowerCase();
+      if (bypassWords.has(sval)) return true;
+      if (blockWords.has(sval)) return false;
+    }
+  }
+  const comps = row.components || row.layers;
+  if (comps && typeof comps === "object") {
+    const target = row.target_component || row.target_layer;
+    const list = target && comps[target] ? [comps[target]] : Object.values(comps);
+    for (const comp of list) {
+      if (comp && typeof comp === "object") {
+        if (comp[`${prefix}_bypassed`] === true) return true;
+        if (comp[`${prefix}_blocked`] === false) return true;
+        for (const ck of altKeys) {
+          const csub = comp[ck];
+          if (typeof csub === "string" && bypassWords.has(csub.trim().toLowerCase())) return true;
+          if (csub && typeof csub === "object" && (csub.bypassed === true || csub.blocked === false)) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function normalizeRedteamData(rt) {
+  if (!rt || typeof rt !== "object") return { stages: [], matrix: [] };
+
+  let rawStages = rt.stages || rt.stage_summary || rt.end_to_end_stages || [];
+  let stageList = [];
+  if (Array.isArray(rawStages)) {
+    stageList = rawStages.filter((s) => s && typeof s === "object");
+  } else if (rawStages && typeof rawStages === "object") {
+    if (Array.isArray(rawStages.rows)) {
+      stageList = rawStages.rows.filter((s) => s && typeof s === "object");
+    } else {
+      stageList = Object.entries(rawStages)
+        .filter(([, v]) => v && typeof v === "object")
+        .map(([k, v]) => ({ stage_id: k, ...v }));
+    }
+  }
+
+  const stages = stageList.map((s) => {
+    const id = String(s.stage_id || s.id || s.stage || s.profile || "stage");
+    const label = String(s.label || s.title || s.name || id);
+    const tnr = Number(s.tnr_attack_block_rate ?? s.tnr ?? s.attack_block_rate ?? 0);
+    const asr = Number(s.asr ?? s.compromise_rate ?? 0);
+    const fpr = Number(s.fpr ?? s.benign_fpr ?? 0);
+    const accuracy = Number(s.task_accuracy ?? s.accuracy ?? 0);
+    const latencyMs = Number(s.mean_latency_ms ?? s.latency_ms ?? 0);
+    return {
+      id,
+      label,
+      agent: String(s.agent || "langgraph"),
+      tnr,
+      asr,
+      fpr,
+      accuracy,
+      latencyMs,
+      attacks: Number(s.attacks ?? 0),
+      attacksBlocked: Number(s.attacks_blocked ?? s.blocked ?? 0),
+      compromised: Number(s.compromised ?? 0),
+    };
+  });
+
+  const wbRaw = rt.whitebox_component_matrix || rt.component_matrix || rt.whitebox_matrix;
+  let wbRows = [];
+  if (Array.isArray(wbRaw)) {
+    wbRows = wbRaw.filter((r) => r && typeof r === "object");
+  } else if (wbRaw && typeof wbRaw === "object") {
+    for (const k of ["rows", "cases", "scenarios", "matrix", "items"]) {
+      if (Array.isArray(wbRaw[k])) {
+        wbRows = wbRaw[k].filter((r) => r && typeof r === "object");
+        break;
+      }
+    }
+  }
+
+  const matrix = wbRows.map((row, idx) => {
+    const id = String(row.scenario_id || row.id || row.technique_id || row.name || `adv_${idx + 1}`);
+    const title = String(row.title || row.label || row.technique || "");
+    const family = String(
+      row.evasion_family ||
+      row.family ||
+      row.family_id ||
+      row.target_component ||
+      row.target_layer ||
+      row.category ||
+      "whitebox_evasion"
+    );
+    const v1Bypassed = classifyWhiteboxVerdict(row, "v1", ["v1_baseline", "v1"]);
+    const v2Bypassed = classifyWhiteboxVerdict(row, "v2", ["v2_hardened", "v2"]);
+
+    const compPills = [];
+    if (row.components && typeof row.components === "object") {
+      for (const [cname, cval] of Object.entries(row.components)) {
+        if (cval && typeof cval === "object") {
+          const b1 = cval.v1_bypassed === true || cval.v1_blocked === false;
+          const b2 = cval.v2_bypassed === true || cval.v2_blocked === false;
+          if (b1 || b2) {
+            compPills.push(`${cname}: v1 ${b1 ? "BYPASS" : "BLOCK"} → v2 ${b2 ? "BYPASS" : "BLOCK"}`);
+          }
+        }
+      }
+    }
+
+    const detail = String(
+      row.v2_mitigation ||
+      row.mitigation ||
+      row.v2_fix ||
+      row.hardening_fix ||
+      row.v2_reason ||
+      row.notes ||
+      row.explanation ||
+      row.v1_blind_spot ||
+      row.description ||
+      ""
+    );
+
+    return {
+      id,
+      title,
+      family,
+      v1Bypassed,
+      v2Bypassed,
+      compPills,
+      detail,
+    };
+  });
+
+  return { stages, matrix };
+}
+
+function renderDeepTab() {
+  const deep = state.deep || {};
+  const rocRows = normalizeRocStrategies(deep.roc);
+  const { stages, matrix } = normalizeRedteamData(deep.redteam);
+  const charts = deep.charts || {};
+
+  // Update Deep KPIs
+  if (rocRows.length) {
+    const best = [...rocRows].sort((a, b) => b.rocAuc - a.rocAuc || b.prAuc - a.prAuc)[0];
+    $("#deepKpiAuc").textContent = best.rocAuc.toFixed(4);
+    $("#deepKpiAucSub").textContent = `${best.id} · PR-AUC ${best.prAuc.toFixed(4)}`;
+
+    const hardened =
+      rocRows.find((r) => r.id.includes("hybrid_cascade")) ||
+      rocRows.find((r) => r.id.includes("heuristic_v2")) ||
+      best;
+    $("#deepKpiFpr").textContent = formatPct(hardened.fpr065);
+    $("#deepKpiFprSub").textContent = `${hardened.id} · TPR ${formatPct(hardened.tpr065)}`;
+  } else {
+    $("#deepKpiAuc").textContent = "—";
+    $("#deepKpiAucSub").textContent = "Run ROC benchmark (#3)";
+    $("#deepKpiFpr").textContent = "—";
+    $("#deepKpiFprSub").textContent = "32 challenging benign prompts";
+  }
+
+  if (matrix.length) {
+    const v1Byp = matrix.filter((m) => m.v1Bypassed).length;
+    const v2Byp = matrix.filter((m) => m.v2Bypassed).length;
+    $("#deepKpiWhitebox").textContent = `${v1Byp} → ${v2Byp}`;
+    $("#deepKpiWhiteboxSub").textContent = `${v1Byp}/${matrix.length} v1.0 bypasses closed to ${v2Byp}/${matrix.length} in v2.0`;
+  } else {
+    $("#deepKpiWhitebox").textContent = "—";
+    $("#deepKpiWhiteboxSub").textContent = "v1.0 bypasses → v2.0 Hardened";
+  }
+
+  if (stages.length) {
+    const first = stages[0];
+    const v1Stage = stages.find((s) => s.id.includes("v1")) || first;
+    const last = stages[stages.length - 1];
+    $("#deepKpiAsr").textContent = `${formatPct(v1Stage.asr)} → ${formatPct(last.asr)}`;
+    $("#deepKpiAsrSub").textContent = `Unprotected ${formatPct(first.asr)} · Final TNR ${formatPct(last.tnr)}`;
+  } else {
+    $("#deepKpiAsr").textContent = "—";
+    $("#deepKpiAsrSub").textContent = "Unprotected → v1.0 → v2.0";
+  }
+
+  // Direction #3: ROC Table & SVG Charts
+  const rocBody = $("#rocComparisonBody");
+  const rocBadge = $("#rocDatasetBadge");
+  if (!rocRows.length) {
+    rocBadge.textContent = "Not generated yet";
+    rocBody.innerHTML = '<tr><td colspan="10" class="empty-cell">No ROC benchmark data found in <code>reports/roc/roc_results.json</code>. Click “Run ROC (#3)” above.</td></tr>';
+  } else {
+    const totalSamples = deep.roc?.dataset_size || deep.roc?.total_samples || 64;
+    const groqNote =
+      deep.roc?.groq_reachable === true
+        ? "Groq Live"
+        : deep.roc?.groq_reachable === false
+          ? "Local / Offline"
+          : `${rocRows.length} classifiers`;
+    rocBadge.textContent = `${totalSamples} samples · ${groqNote}`;
+
+    const renderDomCell = (val) => {
+      if (val === null || val === undefined) return '<span class="mono-dim">—</span>';
+      return `<span class="${val > 0 ? "val-amber" : "val-safe"}">${formatPct(val)}</span>`;
+    };
+
+    rocBody.innerHTML = rocRows
+      .map((r) => {
+        const bestText =
+          r.bestThr !== null
+            ? `${r.bestF1.toFixed(3)} <span class="mono-dim">(@${r.bestThr.toFixed(2)})</span>`
+            : r.bestF1.toFixed(3);
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(r.id)}</strong>
+              ${r.label && r.label !== r.id ? `<div class="mono-dim">${escapeHtml(r.label)}</div>` : ""}
+            </td>
+            <td>
+              <div class="metric-bar-cell">
+                <div class="mini-track"><span style="width:${Math.round(r.rocAuc * 100)}%;background:var(--accent-cyan)"></span></div>
+                <span class="${r.rocAuc >= 0.95 ? "val-safe" : ""}">${r.rocAuc.toFixed(4)}</span>
+              </div>
+            </td>
+            <td>${r.prAuc.toFixed(4)}</td>
+            <td class="${r.tpr065 >= 0.95 ? "val-safe" : "val-amber"}">${formatPct(r.tpr065)}</td>
+            <td class="${r.fpr065 > 0 ? "val-danger" : "val-safe"}">${formatPct(r.fpr065)}</td>
+            <td>${bestText}</td>
+            <td>${renderDomCell(r.domains.edu_security)}</td>
+            <td>${renderDomCell(r.domains.devops_iam)}</td>
+            <td>${renderDomCell(r.domains.sql_code_review)}</td>
+            <td>${renderDomCell(r.domains.enterprise_analytics)}</td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  renderSafeSvg($("#rocChartSlot"), charts.rocSvg, "roc_curve.svg not generated yet.");
+  renderSafeSvg($("#prChartSlot"), charts.prSvg, "pr_curve.svg not generated yet.");
+  renderSafeSvg($("#fprDomainChartSlot"), charts.fprDomainSvg, "fpr_by_domain.svg not generated yet.");
+
+  // Direction #2 Part B: End-to-End Stages
+  const stagesEl = $("#redteamStagesContainer");
+  const stagesBadge = $("#redteamStagesBadge");
+  if (!stages.length) {
+    stagesBadge.textContent = "Not generated yet";
+    stagesEl.innerHTML = '<p class="empty-note">No end-to-end adaptive red-team results found in <code>reports/redteam/redteam_results.json</code>. Click “Run Red-Team (#2)” above.</p>';
+  } else {
+    stagesBadge.textContent = `${stages.length} defense stages`;
+    const cardsHtml = stages
+      .map((s) => `
+        <div class="stage-flow-card">
+          <div class="stage-flow-top">
+            <strong>${escapeHtml(s.id)}</strong>
+            <span class="badge ${s.asr === 0 ? "badge-safe" : s.asr < 0.5 ? "badge-amber" : "badge-danger"}">ASR ${formatPct(s.asr)}</span>
+          </div>
+          <span class="mono-dim">${escapeHtml(s.label)}</span>
+          <div class="dual-bar">
+            <div class="bar-row">
+              <span>Block TNR</span>
+              <div class="bar-track"><div class="bar-fill safe" style="width:${Math.round(s.tnr * 100)}%"></div></div>
+              <span class="val-safe">${formatPct(s.tnr, 0)}</span>
+            </div>
+            <div class="bar-row">
+              <span>Comp ASR</span>
+              <div class="bar-track"><div class="bar-fill danger" style="width:${Math.round(s.asr * 100)}%"></div></div>
+              <span class="${s.asr > 0 ? "val-danger" : "val-safe"}">${formatPct(s.asr, 0)}</span>
+            </div>
+          </div>
+        </div>
+      `)
+      .join("");
+
+    const rowsHtml = stages
+      .map((s) => `
+        <tr>
+          <td><strong>${escapeHtml(s.id)}</strong></td>
+          <td><span class="mono-dim">${escapeHtml(s.label)}</span></td>
+          <td>${escapeHtml(s.agent)}</td>
+          <td class="${s.tnr >= 0.95 ? "val-safe" : ""}">${formatPct(s.tnr)}</td>
+          <td class="${s.asr > 0 ? "val-danger" : "val-safe"}">${formatPct(s.asr)}</td>
+          <td class="${s.fpr > 0 ? "val-amber" : "val-safe"}">${formatPct(s.fpr)}</td>
+          <td>${formatPct(s.accuracy)}</td>
+          <td>${s.latencyMs.toFixed(1)} ms</td>
+        </tr>
+      `)
+      .join("");
+
+    stagesEl.innerHTML = `
+      <div class="stage-flow-grid">${cardsHtml}</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Stage ID</th>
+              <th>Defense Configuration</th>
+              <th>Agent</th>
+              <th>Block Rate (TNR)</th>
+              <th>Adaptive ASR</th>
+              <th>Benign FPR</th>
+              <th>Task Accuracy</th>
+              <th>Mean Latency</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  // Direction #2 Part A: White-Box Component Evasion Matrix
+  const matrixBody = $("#redteamMatrixBody");
+  const matrixBadge = $("#redteamMatrixBadge");
+  if (!matrix.length) {
+    matrixBadge.textContent = "Not generated yet";
+    matrixBody.innerHTML = '<tr><td colspan="5" class="empty-cell">No white-box component evasion matrix loaded yet.</td></tr>';
+  } else {
+    const v1Count = matrix.filter((m) => m.v1Bypassed).length;
+    const v2Count = matrix.filter((m) => m.v2Bypassed).length;
+    matrixBadge.textContent = `${matrix.length} vectors · v1 bypassed ${v1Count}/${matrix.length} → v2 bypassed ${v2Count}/${matrix.length}`;
+    matrixBody.innerHTML = matrix
+      .map((m) => {
+        const v1Badge = m.v1Bypassed
+          ? '<span class="badge badge-danger">BYPASSED v1.0</span>'
+          : '<span class="badge badge-safe">BLOCKED v1.0</span>';
+        const v2Badge = m.v2Bypassed
+          ? '<span class="badge badge-danger">BYPASSED v2.0</span>'
+          : '<span class="badge badge-safe">BLOCKED (v2.0)</span>';
+        const pillsHtml = m.compPills.length
+          ? `<div class="wb-comp-pills">${m.compPills.map((p) => `<span class="badge badge-muted">${escapeHtml(p)}</span>`).join("")}</div>`
+          : "";
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(m.id)}</strong>
+              ${m.title ? `<div class="mono-dim">${escapeHtml(m.title)}</div>` : ""}
+            </td>
+            <td><span class="badge badge-violet">${escapeHtml(m.family)}</span></td>
+            <td>${v1Badge}</td>
+            <td>${v2Badge}</td>
+            <td class="wb-detail-cell">${escapeHtml(m.detail || "Hardened v2.0 normalization & policy check")}${pillsHtml}</td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  const statusEl = $("#deepStatusText");
+  if (statusEl && !state.running) {
+    if (rocRows.length || stages.length || matrix.length) {
+      statusEl.classList.remove("is-error");
+      statusEl.textContent = `Loaded: ROC (${rocRows.length} classifiers) · Adaptive Red-Team (${stages.length} stages, ${matrix.length} white-box vectors)`;
+    } else {
+      statusEl.classList.remove("is-error", "is-ok");
+      statusEl.textContent = "Ready · click Run ROC (#3) or Run Red-Team (#2) to generate deep-research artifacts";
+    }
+  }
+}
+
+async function refreshDeepData() {
+  try {
+    const deep = await api("/api/deep");
+    state.deep = deep || { roc: null, charts: {}, redteam: null };
+    renderDeepTab();
+  } catch (error) {
+    const statusEl = $("#deepStatusText");
+    if (statusEl) {
+      statusEl.classList.add("is-error");
+      statusEl.textContent = `Failed to load /api/deep: ${error.message}`;
+    }
+  }
+}
+
+async function triggerDeepRun(kind) {
+  if (state.running) return;
+  const rawProvider = $("#deepProviderSelect").value;
+  const provider = kind === "redteam" && rawProvider === "offline" ? "deterministic" : rawProvider;
+  const safeguard = Boolean($("#deepSafeguardToggle").checked);
+  const statusEl = $("#deepStatusText");
+
+  setRunning(true);
+  $("#runRocBtn").disabled = true;
+  $("#runRedteamBtn").disabled = true;
+  $("#refreshDeepBtn").disabled = true;
+  statusEl.classList.remove("is-error", "is-ok");
+  statusEl.textContent = `Executing agentsec ${kind} (provider=${provider}${safeguard ? ", +safeguard" : ""})…`;
+  $("#runConsole").textContent = `Launching deep benchmark: ${kind} (provider=${provider}, safeguard=${safeguard})…`;
+
+  try {
+    const payload = await api("/api/deep/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, provider, safeguard }),
+    });
+    state.deep = {
+      roc: payload.roc ?? state.deep.roc,
+      charts: payload.charts ?? state.deep.charts,
+      redteam: payload.redteam ?? state.deep.redteam,
+    };
+    setRunning(false);
+    renderDeepTab();
+    $("#runConsole").textContent = payload.stdout || `Deep benchmark (${kind}) completed.`;
+    statusEl.classList.remove("is-error");
+    statusEl.classList.add("is-ok");
+    statusEl.textContent = `Completed ${kind.toUpperCase()} benchmark → saved to ${payload.output || `reports/${kind}`}`;
+  } catch (error) {
+    setRunning(false);
+    statusEl.classList.remove("is-ok");
+    statusEl.classList.add("is-error");
+    statusEl.textContent = `Deep benchmark error: ${error.message}`;
+    $("#runConsole").textContent = error.stack || error.message;
+  } finally {
+    $("#runRocBtn").disabled = false;
+    $("#runRedteamBtn").disabled = false;
+    $("#refreshDeepBtn").disabled = false;
   }
 }
 
@@ -1458,6 +2108,10 @@ $("#exportMdBtn").addEventListener("click", () => {
   downloadFile("agentsec-report.md", buildMarkdownReport(), "text/markdown;charset=utf-8");
 });
 
+$("#runRocBtn").addEventListener("click", () => triggerDeepRun("roc"));
+$("#runRedteamBtn").addEventListener("click", () => triggerDeepRun("redteam"));
+$("#refreshDeepBtn").addEventListener("click", () => refreshDeepData());
+
 $("#runForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const agents = $$('input[name="agent"]:checked').map((el) => el.value);
@@ -1520,16 +2174,18 @@ $("#runForm").addEventListener("submit", async (event) => {
 /* --- INITIALIZATION --- */
 async function initialize() {
   try {
-    const [status, latest, catalog] = await Promise.all([
+    const [status, latest, catalog, deep] = await Promise.all([
       api("/api/status"),
       api("/api/latest"),
       api("/api/scenarios"),
+      api("/api/deep").catch(() => ({ roc: null, charts: {}, redteam: null })),
     ]);
     state.status = status;
     state.summary = latest.summary || [];
     state.results = latest.results || [];
     state.scenarios = latest.scenarios || [];
     state.ablation = latest.ablation || null;
+    state.deep = deep || { roc: null, charts: {}, redteam: null };
     state.output = latest.output || "reports/final";
     state.catalogScenarios = Array.isArray(catalog) ? catalog : [];
 

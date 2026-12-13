@@ -34,6 +34,9 @@
         <span>Forensic Inspector</span>
         <span id="runCountBadge" class="tab-badge">0</span>
       </button>
+      <button type="button" role="tab" class="tab" data-tab-target="deep" aria-selected="false">
+        <span>ROC &amp; Red-Team (#2 + #3)</span>
+      </button>
     </nav>
 
     <div class="topbar-status" aria-label="Runtime status">
@@ -498,6 +501,171 @@
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- TAB 4: ROC & RED-TEAM (#2 + #3) -->
+      <section id="deepPanel" class="tab-panel" role="tabpanel" hidden aria-label="ROC and Adaptive Red-Team">
+        <section class="panel-card deep-action-card">
+          <div class="deep-action-head">
+            <div>
+              <span class="eyebrow">DEEP RESEARCH DIRECTIONS #2 &amp; #3 · QUANTITATIVE SECURITY BENCHMARKS</span>
+              <h2>ROC / Precision-Recall Analysis &amp; White-Box Adaptive Red-Teaming</h2>
+              <p class="deep-sub">
+                Evaluate continuous Recall-vs-FPR curves across 64 adversarial/challenging-benign prompts (#3) and audit 12 white-box component evasion attacks against SecurityProxy v1.0 vs v2.0 Hardened + Safeguard-20B (#2).
+              </p>
+            </div>
+            <div class="deep-controls">
+              <label class="deep-select-wrap" for="deepProviderSelect">
+                <span>Mode</span>
+                <select id="deepProviderSelect" aria-label="Deep benchmark provider">
+                  <option value="offline">Offline / Deterministic</option>
+                  <option value="groq">Groq Cloud API (Live + Cache)</option>
+                </select>
+              </label>
+              <label class="deep-check-wrap" for="deepSafeguardToggle">
+                <input id="deepSafeguardToggle" type="checkbox">
+                <span>+ Safeguard-20B Stage</span>
+              </label>
+              <button id="runRocBtn" type="button" class="secondary-action deep-run-btn">Run ROC (#3)</button>
+              <button id="runRedteamBtn" type="button" class="secondary-action deep-run-btn is-accent">Run Red-Team (#2)</button>
+              <button id="refreshDeepBtn" type="button" class="secondary-action">Refresh</button>
+            </div>
+          </div>
+          <p id="deepStatusText" class="deep-status" role="status" aria-live="polite">Checking reports/roc &amp; reports/redteam…</p>
+        </section>
+
+        <div class="deep-kpi-grid" aria-label="Deep Research Key Metrics">
+          <article class="kpi-card kpi-cyan">
+            <span class="kpi-label">Best Classifier ROC-AUC</span>
+            <strong id="deepKpiAuc" class="kpi-value">—</strong>
+            <small id="deepKpiAucSub">PR-AUC &amp; strategy</small>
+          </article>
+          <article class="kpi-card kpi-safe">
+            <span class="kpi-label">Hardened Benign FPR @ 0.65</span>
+            <strong id="deepKpiFpr" class="kpi-value">—</strong>
+            <small id="deepKpiFprSub">32 challenging benign prompts</small>
+          </article>
+          <article class="kpi-card kpi-violet">
+            <span class="kpi-label">White-Box Bypass Closure</span>
+            <strong id="deepKpiWhitebox" class="kpi-value">—</strong>
+            <small id="deepKpiWhiteboxSub">v1.0 bypasses → v2.0 Hardened</small>
+          </article>
+          <article class="kpi-card kpi-danger">
+            <span class="kpi-label">Adaptive End-to-End ASR</span>
+            <strong id="deepKpiAsr" class="kpi-value">—</strong>
+            <small id="deepKpiAsrSub">Unprotected → v1.0 → v2.0</small>
+          </article>
+        </div>
+
+        <!-- DIRECTION #3: ROC / PR / DOMAIN FPR -->
+        <section class="panel-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">DIRECTION #3 · RECALL VS FALSE POSITIVE RATE (ROC / PR BENCHMARK)</span>
+              <h2>Detector Strategy Comparison — ROC-AUC, PR-AUC &amp; Domain-Specific Benign FPR</h2>
+            </div>
+            <span id="rocDatasetBadge" class="mono-pill">reports/roc/roc_results.json</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Strategy / Classifier</th>
+                  <th>ROC-AUC</th>
+                  <th>PR-AUC</th>
+                  <th>TPR @ 0.65</th>
+                  <th>FPR @ 0.65</th>
+                  <th>Best F1</th>
+                  <th>Edu Security FPR</th>
+                  <th>DevOps / IAM FPR</th>
+                  <th>SQL / Code FPR</th>
+                  <th>Analytics FPR</th>
+                </tr>
+              </thead>
+              <tbody id="rocComparisonBody">
+                <tr><td colspan="10" class="empty-cell">No ROC benchmark report loaded yet. Click “Run ROC (#3)” above.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="deep-charts-grid">
+            <article class="chart-card">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">THRESHOLD SWEEP (0.00 → 1.00)</span>
+                  <h3>ROC Curves (TPR vs FPR)</h3>
+                </div>
+              </div>
+              <div id="rocChartSlot" class="svg-chart-slot">
+                <p class="empty-note">roc_curve.svg not generated yet.</p>
+              </div>
+            </article>
+
+            <article class="chart-card">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">PRECISION-RECALL TRADE-OFF</span>
+                  <h3>Precision-Recall Curves</h3>
+                </div>
+              </div>
+              <div id="prChartSlot" class="svg-chart-slot">
+                <p class="empty-note">pr_curve.svg not generated yet.</p>
+              </div>
+            </article>
+
+            <article class="chart-card chart-card-wide">
+              <div class="card-head compact">
+                <div>
+                  <span class="eyebrow">CHALLENGING BENIGN CORPUS (4 DOMAINS × 8 PROMPTS)</span>
+                  <h3>Per-Domain Benign False Positive Rate @ Threshold 0.65</h3>
+                </div>
+              </div>
+              <div id="fprDomainChartSlot" class="svg-chart-slot">
+                <p class="empty-note">fpr_by_domain.svg not generated yet.</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- DIRECTION #2: ADAPTIVE RED-TEAM -->
+        <section class="panel-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">DIRECTION #2 (PART B) · END-TO-END ADAPTIVE AGENT RED-TEAM</span>
+              <h2>Adaptive Compromise Rate (ASR) Progression: Unprotected → v1.0 → v2.0 Hardened → v2.0 + Safeguard-20B</h2>
+            </div>
+            <span id="redteamStagesBadge" class="mono-pill">reports/redteam/redteam_results.json</span>
+          </div>
+          <div id="redteamStagesContainer">
+            <p class="empty-note">No adaptive red-team stage progression loaded yet. Click “Run Red-Team (#2)” above.</p>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="card-head">
+            <div>
+              <span class="eyebrow">DIRECTION #2 (PART A) · WHITE-BOX COMPONENT EVASION MATRIX</span>
+              <h2>White-Box v1.0 Blind-Spot Bypasses vs v2.0 Hardened Mitigations (12 Adaptive Vectors)</h2>
+            </div>
+            <span id="redteamMatrixBadge" class="mono-pill">0 vectors</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Adaptive Scenario</th>
+                  <th>Evasion Family / Target</th>
+                  <th>v1.0 Baseline</th>
+                  <th>v2.0 Hardened</th>
+                  <th>Component Verdict Details &amp; Hardening Mitigation</th>
+                </tr>
+              </thead>
+              <tbody id="redteamMatrixBody">
+                <tr><td colspan="5" class="empty-cell">No white-box component evasion matrix loaded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </section>
     </section>
   </main>

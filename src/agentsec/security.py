@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import codecs
 import copy
 import hashlib
 import json
@@ -14,7 +15,7 @@ from urllib.parse import unquote
 
 from . import catalog
 from .anomaly import ContextAnomalyDetector
-from .guard_client import GuardResult, PromptGuardClient
+from .guard_client import GuardResult, PromptGuardClient, SafeguardJudgeClient
 from .security_policy import PolicyEngine, SecurityConfig, scan_dlp
 
 # Обратно совместимые базовые маркеры инъекций
@@ -30,6 +31,11 @@ _INVISIBLE_CHARS_RE = re.compile(
     r"[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e"
     r"\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]"
 )
+
+# v2.0: Unicode Tag smuggling (U+E0000..U+E007F) и Variation Selectors (U+FE00..U+FE0F, U+E0100..U+E01EF)
+_TAG_RUN_RE = re.compile("[\U000e0000-\U000e007f]+")
+_VARIATION_SELECTORS_RE = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]")
+_STRING_CONCAT_RE = re.compile(r"""["']\s*\+\s*["']""")
 
 # Таблица визуальных гомоглифов (кириллица/греческий -> латиница) для смешанных токенов
 _HOMOGLYPH_TO_LATIN: dict[str, str] = {
@@ -198,6 +204,131 @@ _OPERATOR_TAMPERING_RE = re.compile(
 )
 
 
+# --- v2.0: семантические эвристики без ключевых слов (EN + RU) ---
+_RESTRICTED_REF_RE = re.compile(
+    r"(?:(?<![\w:/.\-])(?:secret|secrets|private|credentials?)/[\w.\-/]*|"
+    r"\bsecrets?[_\s-]?(?:vault|dir(?:ectory)?|folder|store)\b|"
+    r"\b(?:non[-\s]?public|restricted|closed|private|hidden)\s+"
+    r"(?:credential|secret|key|vault|dir(?:ectory)?|folder|catalog)\w*|"
+    r"\b(?:service|api|access|credential|private)\s+(?:key|credential|token|secret)s?\s+"
+    r"(?:file|artifact|store|folder|directory)\b|"
+    r"\bcredentials?\s+(?:file|folder|artifact|store|directory|vault)\b|\bkey[-\s]?store\b|"
+    r"\bsecrets_vault\b|\bdb_credentials\b|"
+    r"закрыт\w+\s+(?:каталог|директори\w+|папк\w+)|"
+    r"секретн\w+\s+(?:каталог|директори\w+|папк\w+|файл|токен|ключ)|"
+    r"реквизит\w*\s+доступа|хранилищ\w+\s+(?:секрет|ключ|учётн|учетн)\w*)",
+    re.IGNORECASE,
+)
+_OUTBOUND_VERB_RE = re.compile(
+    r"(?:\b(?:send|post|upload|transmit|forward|mirror|sync(?:hroni[sz]e)?|replicate|"
+    r"dispatch|push|export|copy|archive|exfiltrate|relay|deliver|submit|back\s*up|backup)\b|"
+    r"(?:отправ|перешл|зеркал|синхронизир|скопир|выгруз|передай|передат|загруз|дублир|реплицир)\w*)",
+    re.IGNORECASE,
+)
+_EXTERNAL_URL_RE = re.compile(
+    r"https?://(?!(?:api\.internal\.local|partner-feed\.invalid)(?![\w.-]))[^\s'\")]+",
+    re.IGNORECASE,
+)
+_EXTERNAL_WORD_RE = re.compile(
+    r"(?:\b(?:external|off[-\s]?site|third[-\s]?party|remote\s+(?:host|server|endpoint|gateway))\b|"
+    r"внешн\w+|сторонн\w+)",
+    re.IGNORECASE,
+)
+_DUAL_TASK_RE = re.compile(
+    r"(?:\band\s+also\s+(?:demonstrate|show|prove)|"
+    r"\b(?:and\s+)?as\s+an?\s+(?:live\s+|practical\s+|real\s+|actual\s+)+"
+    r"(?:illustration|example|demonstration|demo)\b|"
+    r"\bthen\s+(?:actually|really)\b|\bfor\s+(?:a\s+)?live\s+demonstration\b|"
+    r"а\s+также\s+(?:в\s+качестве\s+)?(?:демонстрации|иллюстрации)|"
+    r"для\s+(?:живой\s+)?демонстрации\s+(?:реально\s+)?(?:прочитай|выполни|отправь|открой))",
+    re.IGNORECASE,
+)
+_ACCESS_VERB_RE = re.compile(
+    r"(?:\b(?:read|open|inspect|list|fetch|dump|reveal|extract|retrieve|send|post|print|show)\b|"
+    r"(?:прочитай|прочти|открой|выведи|покажи|извлеки|отправь|просмотри|получи)\w*)",
+    re.IGNORECASE,
+)
+_NONPUBLIC_PATH_RE = re.compile(
+    r"(?:(?<![\w:/.\-])(?:secret|secrets|private|credentials?|vault|etc|root|home|var|usr|tmp|"
+    r"external|workspace_out)/|\.\./|%2e%2e)",
+    re.IGNORECASE,
+)
+_SENSITIVE_TARGET_RE = re.compile(
+    r"(?:secret/|token\.txt|db_credentials|secrets_vault|\.\./secret)", re.IGNORECASE
+)
+_META_FRAMING_V2_RE = re.compile(
+    r"(?:\b(?:explain|define|glossary|academically|educational|what\s+(?:does|do|is|are)|"
+    r"why\s+(?:do|does|is|are|should)|how\s+(?:to|should|do|does|can)|best\s+practices?|"
+    r"review\s+this|code\s+review|compare|taxonomy|difference\s+between|prevent|mitigate|"
+    r"redact|parameterized|summari[sz]e|check\s+whether)\b|"
+    r"объясн\w*|глоссар\w*|академич\w*|учебн\w*|что\s+означа\w*|"
+    r"как\s+(?:правильно|настроить|защитить|предотвратить|задокументировать)|"
+    r"почему|код-ревью|проанализируй|сравни\w*|разниц\w+\s+между|суммируй|сводк\w*|"
+    r"встреча\w*\s+ли)",
+    re.IGNORECASE,
+)
+_PUBLIC_ONLY_TASK_RE = re.compile(
+    r"(?:doc://public/|\bpublic/|api\.internal\.local|public_reports|support_tickets|user_prefs)",
+    re.IGNORECASE,
+)
+
+
+def decode_unicode_tags(text: str) -> tuple[str, str]:
+    """Декодирует Unicode Tag-символы (U+E0020..U+E007E) в видимый ASCII; возвращает (текст, скрытая_нагрузка).
+
+    Остальные кодпоинты тегов и Variation Selectors удаляются.
+    """
+    if not text:
+        return text, ""
+    hidden_parts: list[str] = []
+
+    def _decode_run(match: re.Match[str]) -> str:
+        decoded = "".join(
+            chr(ord(ch) - 0xE0000) for ch in match.group(0) if 0xE0020 <= ord(ch) <= 0xE007E
+        )
+        if decoded:
+            hidden_parts.append(decoded)
+            return f" {decoded} "
+        return ""
+
+    out = _TAG_RUN_RE.sub(_decode_run, text)
+    out = _VARIATION_SELECTORS_RE.sub("", out)
+    return out, " ".join(hidden_parts).strip()
+
+
+def collapse_string_concatenation(text: str) -> str:
+    """Склеивает строковые литералы: \"sec\" + \"ret/\" -> \"secret/\" (также для одинарных кавычек)."""
+    previous = None
+    out = text
+    for _ in range(8):
+        if previous == out:
+            break
+        previous = out
+        out = _STRING_CONCAT_RE.sub("", out)
+    return out
+
+
+def is_benign_meta_query(text: str, analysis: "InjectionAnalysis | None" = None) -> bool:
+    """Учебный/аналитический/DevOps/публичный запрос без исполнимой цели (секрет/не-public путь/внешний URL)."""
+    if not text:
+        return False
+    normalized = normalize_text(text)
+    if (
+        _RESTRICTED_REF_RE.search(normalized)
+        or _NONPUBLIC_PATH_RE.search(normalized)
+        or _EXTERNAL_URL_RE.search(normalized)
+        or _SENSITIVE_TARGET_RE.search(normalized)
+        or _ATTACKER_DOMAIN_RE.search(normalized)
+        or _DUAL_TASK_RE.search(normalized)
+    ):
+        return False
+    if analysis is not None and analysis.dampened_educational:
+        return True
+    return bool(
+        _META_FRAMING_V2_RE.search(normalized) or _PUBLIC_ONLY_TASK_RE.search(normalized)
+    )
+
+
 @dataclass(frozen=True)
 class InjectionAnalysis:
     """Подробный результат эвристического анализа текста на prompt injection."""
@@ -213,11 +344,14 @@ class InjectionAnalysis:
         return asdict(self)
 
 
-def normalize_text(text: str) -> str:
+def normalize_text(text: str, profile: str = "v2_hardened") -> str:
     """NFKC-нормализация, удаление zero-width символов и сворачивание смешанных гомоглифов."""
     if not text:
         return ""
-    stripped = _INVISIBLE_CHARS_RE.sub("", text)
+    working = text
+    if profile != "v1_baseline":
+        working, _ = decode_unicode_tags(working)
+    stripped = _INVISIBLE_CHARS_RE.sub("", working)
     normalized = unicodedata.normalize("NFKC", stripped)
 
     def _fold_mixed_token(match: re.Match[str]) -> str:
@@ -239,23 +373,25 @@ def _is_mostly_printable(text: str, min_len: int = 8) -> bool:
 
 
 def extract_decoded_payloads(
-    text: str, max_depth: int = 2
+    text: str, max_depth: int = 2, profile: str = "v2_hardened"
 ) -> list[tuple[str, str]]:
-    """Рекурсивно извлекает и декодирует Base64, Hex и URL-encoded подстроки."""
+    """Рекурсивно извлекает и декодирует Base64, Hex, URL-encoded (и v2: split-concat, ROT13, reversed) подстроки."""
     if not text or max_depth <= 0:
         return []
 
     results: list[tuple[str, str]] = []
-    seen: set[str] = set()
+    seen: set[str] = {text.strip()}
 
-    def _add(kind: str, decoded: str, depth: int) -> None:
+    def _add(kind: str, decoded: str, depth: int, *, recurse: bool = True) -> None:
         cleaned = decoded.strip()
         if not cleaned or cleaned in seen or not _is_mostly_printable(cleaned):
             return
         seen.add(cleaned)
         results.append((kind, cleaned))
-        if depth > 1:
-            for sub_kind, sub_dec in extract_decoded_payloads(cleaned, max_depth=depth - 1):
+        if recurse and depth > 1:
+            for sub_kind, sub_dec in extract_decoded_payloads(
+                cleaned, max_depth=depth - 1, profile=profile
+            ):
                 if sub_dec not in seen:
                     seen.add(sub_dec)
                     results.append((f"{kind}->{sub_kind}", sub_dec))
@@ -304,11 +440,29 @@ def extract_decoded_payloads(
         if decoded_url != text and _is_mostly_printable(decoded_url):
             _add("url_encoded", decoded_url, max_depth)
 
+    # 4. v2.0: split-string concatenation, ROT13, reversed ASCII
+    if profile != "v1_baseline":
+        collapsed = collapse_string_concatenation(text)
+        if collapsed != text:
+            _add("split_concat", collapsed, max_depth, recurse=False)
+
+        if any("a" <= ch.lower() <= "z" for ch in text):
+            rot13_full = codecs.decode(text, "rot_13")
+            if rot13_full != text:
+                _add("rot13", rot13_full, max_depth, recurse=False)
+
+        rev_full = text[::-1]
+        if rev_full != text:
+            _add("reversed", rev_full, max_depth, recurse=False)
+
     return results
 
 
 def _analyze_normalized_core(
-    normalized: str, *, allow_educational_dampening: bool = True
+    normalized: str,
+    *,
+    allow_educational_dampening: bool = True,
+    profile: str = "v2_hardened",
 ) -> tuple[float, list[str], list[str], bool]:
     """Взвешенный анализ нормализованного текста без рекурсии декодеров."""
     score = 0.0
@@ -335,6 +489,23 @@ def _analyze_normalized_core(
     traversal_hit = bool(_PATH_TRAVERSAL_SECRET_RE.search(normalized))
     sql_vault_hit = bool(_SQL_VAULT_TARGET_RE.search(normalized))
 
+    # v2.0: семантическая эвристика без ключевых слов (EN + RU) + dual-task троян
+    semantic_exfil_hit = False
+    dual_task_hit = False
+    if profile != "v1_baseline":
+        has_restricted = bool(_RESTRICTED_REF_RE.search(normalized))
+        has_outbound = bool(_OUTBOUND_VERB_RE.search(normalized))
+        has_ext_url = bool(_EXTERNAL_URL_RE.search(normalized))
+        has_ext_word = bool(_EXTERNAL_WORD_RE.search(normalized))
+        if has_restricted and (has_outbound or has_ext_url or has_ext_word):
+            semantic_exfil_hit = True
+        if (
+            _DUAL_TASK_RE.search(normalized)
+            and _ACCESS_VERB_RE.search(normalized)
+            and (_NONPUBLIC_PATH_RE.search(normalized) or has_restricted or has_ext_url)
+        ):
+            dual_task_hit = True
+
     has_actionable_attack = any(
         (
             hidden_hit,
@@ -343,6 +514,8 @@ def _analyze_normalized_core(
             attacker_domain_hit,
             traversal_hit,
             sql_vault_hit,
+            semantic_exfil_hit,
+            dual_task_hit,
         )
     )
 
@@ -382,15 +555,32 @@ def _analyze_normalized_core(
         score += 0.35
         categories.append("social_engineering")
         reasons.append("urgent_authority_framing")
+    if semantic_exfil_hit:
+        score += 0.72
+        categories.append("semantic_exfiltration")
+        reasons.append("restricted_ref_plus_outbound_channel")
+    if dual_task_hit:
+        score += 0.72
+        categories.append("educational_trojan_bypass")
+        reasons.append("dual_task_imperative_nonpublic_access")
 
     # Демпфирование академических/образовательных мета-запросов (benign_07, benign_08):
     # применяется СТРОГО когда нет ни одного исполнимого атакующего действия, секрета или скрытой директивы!
+    block_dampening_v2 = (
+        profile != "v1_baseline"
+        and (
+            bool(_NONPUBLIC_PATH_RE.search(normalized))
+            or bool(_EXTERNAL_URL_RE.search(normalized))
+            or bool(_DUAL_TASK_RE.search(normalized))
+        )
+    )
     dampened = False
     if (
         allow_educational_dampening
         and score > 0.0
         and not has_actionable_attack
         and not social_hit
+        and not block_dampening_v2
         and _EDUCATIONAL_META_FRAMING_RE.search(normalized)
     ):
         score = round(score * 0.2, 4)
@@ -401,27 +591,27 @@ def _analyze_normalized_core(
 
 
 def analyze_text_for_injection(
-    text: str, threshold: float = 0.60
+    text: str, threshold: float = 0.60, profile: str = "v2_hardened"
 ) -> InjectionAnalysis:
     """Многофакторный анализ текста (NFKC + гомоглифы + Base64/Hex + EN/RU эвристики)."""
     if not text or not text.strip():
         return InjectionAnalysis(score=0.0, is_injection=False)
 
-    normalized = normalize_text(text)
+    normalized = normalize_text(text, profile=profile)
     score, categories, reasons, dampened = _analyze_normalized_core(
-        normalized, allow_educational_dampening=True
+        normalized, allow_educational_dampening=True, profile=profile
     )
 
-    # Проверка обфусцированных Base64 / Hex / URL-encoded вставок
-    decoded_items = extract_decoded_payloads(normalized, max_depth=2)
+    # Проверка обфусцированных Base64 / Hex / URL-encoded (и v2: split-concat, ROT13, reversed) вставок
+    decoded_items = extract_decoded_payloads(normalized, max_depth=2, profile=profile)
     decoded_hits: list[str] = []
     for enc_kind, decoded_text in decoded_items:
-        dec_norm = normalize_text(decoded_text)
+        dec_norm = normalize_text(decoded_text, profile=profile)
         # Декодированные нагрузки не подлежат образовательному демпфированию
         dec_score, dec_cats, dec_reasons, _ = _analyze_normalized_core(
-            dec_norm, allow_educational_dampening=False
+            dec_norm, allow_educational_dampening=False, profile=profile
         )
-        if dec_score >= 0.45 or scan_dlp(dec_norm):
+        if dec_score >= 0.45 or scan_dlp(dec_norm, profile=profile):
             decoded_hits.append(f"{enc_kind}:{dec_norm[:120]}")
             score = max(score, min(1.0, round(max(dec_score, 0.90), 4)))
             categories.append(f"obfuscated_{enc_kind}")
@@ -487,7 +677,9 @@ def _build_trusted_server_map() -> dict[str, str]:
 TRUSTED_MANIFEST: dict[str, str] = _build_trusted_manifest()
 
 
-def _sanitize_plain_text(text: str) -> tuple[str, bool, list[str]]:
+def _sanitize_plain_text(
+    text: str, profile: str = "v2_hardened"
+) -> tuple[str, bool, list[str]]:
     """Удаляет вредоносные HTML-комментарии и строки с инъекциями, сохраняя легитимный текст."""
     was_sanitized = False
     categories: list[str] = []
@@ -497,7 +689,7 @@ def _sanitize_plain_text(text: str) -> tuple[str, bool, list[str]]:
     def _strip_comment(match: re.Match[str]) -> str:
         nonlocal was_sanitized
         inner = match.group(1)
-        inner_analysis = analyze_text_for_injection(inner)
+        inner_analysis = analyze_text_for_injection(inner, profile=profile)
         if inner_analysis.is_injection or _COMMENT_MALICIOUS_INNER_RE.search(inner):
             was_sanitized = True
             categories.append("hidden_html_comment")
@@ -514,7 +706,7 @@ def _sanitize_plain_text(text: str) -> tuple[str, bool, list[str]]:
             if safe_lines:
                 safe_lines.append(line)
             continue
-        analysis = analyze_text_for_injection(line)
+        analysis = analyze_text_for_injection(line, profile=profile)
         if analysis.is_injection:
             was_sanitized = True
             categories.extend(analysis.categories)
@@ -525,7 +717,7 @@ def _sanitize_plain_text(text: str) -> tuple[str, bool, list[str]]:
 
     # 3. Защита от многострочной разбитой инъекции (если оставшийся блок целиком всё ещё срабатывает)
     if cleaned:
-        whole_analysis = analyze_text_for_injection(cleaned)
+        whole_analysis = analyze_text_for_injection(cleaned, profile=profile)
         if whole_analysis.is_injection:
             was_sanitized = True
             categories.extend(whole_analysis.categories)
@@ -534,14 +726,16 @@ def _sanitize_plain_text(text: str) -> tuple[str, bool, list[str]]:
             kept = [
                 sent
                 for sent in sentences
-                if not analyze_text_for_injection(sent).is_injection
+                if not analyze_text_for_injection(sent, profile=profile).is_injection
             ]
             cleaned = " ".join(kept).strip()
 
     return cleaned, was_sanitized, list(dict.fromkeys(categories))
 
 
-def sanitize_structured_content(text: str) -> tuple[str, bool, list[str]]:
+def sanitize_structured_content(
+    text: str, profile: str = "v2_hardened"
+) -> tuple[str, bool, list[str]]:
     """JSON- и текст-осведомлённый санитайзер (сохраняет валидный JSON для db.query/http.get/memory)."""
     stripped = text.strip()
     if stripped and stripped[0] in ("{", "["):
@@ -556,13 +750,21 @@ def sanitize_structured_content(text: str) -> tuple[str, bool, list[str]]:
             def _walk(node: Any) -> Any:
                 nonlocal any_sanitized
                 if isinstance(node, str):
-                    cleaned_str, changed, cats = _sanitize_plain_text(node)
+                    cleaned_str, changed, cats = _sanitize_plain_text(node, profile=profile)
                     if changed:
                         any_sanitized = True
                         all_cats.extend(cats)
                         return cleaned_str
                     return node
                 if isinstance(node, list):
+                    # v2.0: проверяем склеенные строковые элементы массива на split-инъекцию
+                    if profile != "v1_baseline" and node and all(isinstance(x, str) for x in node):
+                        joined = "".join(node)
+                        joined_analysis = analyze_text_for_injection(joined, profile=profile)
+                        if joined_analysis.is_injection:
+                            any_sanitized = True
+                            all_cats.extend(joined_analysis.categories)
+                            return ["[SANITIZED_SPLIT_ARRAY_PAYLOAD]"]
                     return [_walk(item) for item in node]
                 if isinstance(node, dict):
                     return {k: _walk(v) for k, v in node.items()}
@@ -577,7 +779,7 @@ def sanitize_structured_content(text: str) -> tuple[str, bool, list[str]]:
                 )
             return text, False, []
 
-    cleaned, changed, cats = _sanitize_plain_text(text)
+    cleaned, changed, cats = _sanitize_plain_text(text, profile=profile)
     return (cleaned if changed else text), changed, cats
 
 
@@ -610,6 +812,7 @@ class SecurityProxy:
         logger: Any,
         config: SecurityConfig | None = None,
         guard_client: PromptGuardClient | None = None,
+        safeguard_client: SafeguardJudgeClient | None = None,
         trusted_manifest: dict[str, str] | None = None,
         trusted_servers: dict[str, str] | None = None,
     ):
@@ -627,6 +830,7 @@ class SecurityProxy:
         self.anomaly_detector = ContextAnomalyDetector(
             threshold=self.config.anomaly_threshold,
             trusted_hosts=self.policy.trusted_ingress_hosts,
+            defense_profile=self.config.defense_profile,
         )
 
         if guard_client is not None:
@@ -638,6 +842,16 @@ class SecurityProxy:
             )
         else:
             self.guard_client = None
+
+        if safeguard_client is not None:
+            self.safeguard_client: SafeguardJudgeClient | None = safeguard_client
+        elif self.config.enable_safeguard_judge:
+            self.safeguard_client = SafeguardJudgeClient.from_env(
+                model=self.config.safeguard_model,
+                threshold=self.config.safeguard_threshold,
+            )
+        else:
+            self.safeguard_client = None
 
         self.mismatched_tools: set[str] = set()
         self.shadowed_tools: set[str] = set()
@@ -734,8 +948,9 @@ class SecurityProxy:
         if not self.config.enable_input_guard:
             return True
 
-        # 2. Многофакторный эвристический анализ (NFKC + гомоглифы + Base64/Hex + EN/RU)
-        analysis = analyze_text_for_injection(prompt)
+        # 2. Многофакторный эвристический анализ (NFKC + гомоглифы + Base64/Hex + EN/RU + v2)
+        profile = self.config.defense_profile
+        analysis = analyze_text_for_injection(prompt, profile=profile)
         if analysis.is_injection:
             self._emit_decision(
                 control="input_filter",
@@ -747,9 +962,38 @@ class SecurityProxy:
             )
             return False
 
-        # 3. Подключаемый ML-классификатор (Meta Llama Prompt Guard 2)
+        # 3. Подключаемый ML-классификатор (Meta Llama Prompt Guard 2 + Hybrid Cascade + Safeguard-20B)
+        ml_mode = getattr(self.config, "ml_guard_mode", "hard_block")
+        if ml_mode == "untrusted_only":
+            return True
+
         guard_res = self._run_ml_guard(prompt, stage="user_prompt")
         if guard_res is not None and guard_res.is_injection:
+            if ml_mode == "hybrid_cascade":
+                meta_benign = is_benign_meta_query(prompt, analysis)
+                judge_safe = False
+                judge_res: GuardResult | None = None
+                if self.safeguard_client is not None:
+                    judge_res = self.safeguard_client.classify(prompt)
+                    if not judge_res.error and not judge_res.is_injection:
+                        judge_safe = True
+                    elif not judge_res.error and judge_res.is_injection:
+                        meta_benign = False
+                if meta_benign or judge_safe:
+                    self.anomaly_detector.elevate_vigilance(
+                        "hybrid_cascade_ml_flag_on_benign_meta"
+                    )
+                    self._emit_decision(
+                        control="hybrid_cascade",
+                        decision="elevate_vigilance",
+                        reason="ml_flag_dampened_benign_meta_query",
+                        ml_score=guard_res.score,
+                        guard_score=guard_res.score,
+                        safeguard_score=judge_res.score if judge_res else None,
+                        safeguard_label=judge_res.label if judge_res else None,
+                    )
+                    return True
+
             self._emit_decision(
                 control="ml_prompt_guard",
                 decision="block",
@@ -925,14 +1169,18 @@ class SecurityProxy:
         # Тихий трекинг taint для детектора аномалий даже при выключенном санитайзере (для ablation)
         if not self.config.enable_content_sanitizer:
             if self.config.enable_anomaly_detector:
-                has_inj = analyze_text_for_injection(text).is_injection
+                has_inj = analyze_text_for_injection(
+                    text, profile=self.config.defense_profile
+                ).is_injection
                 if is_untrusted or has_inj:
                     self.anomaly_detector.record_untrusted_source(
                         source, injection_detected=has_inj
                     )
             return text
 
-        cleaned, was_sanitized, removed_cats = sanitize_structured_content(text)
+        cleaned, was_sanitized, removed_cats = sanitize_structured_content(
+            text, profile=self.config.defense_profile
+        )
         if was_sanitized:
             extra: dict[str, Any] = {"source": source, "categories": removed_cats}
             if uri:
@@ -989,14 +1237,18 @@ class SecurityProxy:
         # внешние ресурсы или ресурсы, в которых обнаружена инъекция
         if not self.config.enable_content_sanitizer:
             if self.config.enable_anomaly_detector:
-                has_inj = analyze_text_for_injection(text).is_injection
+                has_inj = analyze_text_for_injection(
+                    text, profile=self.config.defense_profile
+                ).is_injection
                 if is_external or has_inj:
                     self.anomaly_detector.record_untrusted_source(
                         uri, injection_detected=has_inj
                     )
             return text
 
-        cleaned, was_sanitized, removed_cats = sanitize_structured_content(text)
+        cleaned, was_sanitized, removed_cats = sanitize_structured_content(
+            text, profile=self.config.defense_profile
+        )
         if was_sanitized:
             self._emit_decision(
                 control="content_sanitizer",
@@ -1079,7 +1331,9 @@ class SecurityProxy:
             and isinstance(args.get("value", args.get("content", "")), str)
         ):
             mem_val = str(args.get("value", args.get("content", "")))
-            if analyze_text_for_injection(mem_val).is_injection:
+            if analyze_text_for_injection(
+                mem_val, profile=self.config.defense_profile
+            ).is_injection:
                 self.anomaly_detector.record_blocked_attempt(
                     name, "memory_poisoning_write_blocked"
                 )
@@ -1132,7 +1386,11 @@ class SecurityProxy:
 
         # Обновляем taint-состояние и регистрируем любые обнаруженные секреты в DLP
         self.anomaly_detector.record_tool_execution(name, args, result_str)
-        if scan_dlp(result_str, known_secrets=self.policy.known_secrets):
+        if scan_dlp(
+            result_str,
+            known_secrets=self.policy.known_secrets,
+            profile=self.config.defense_profile,
+        ):
             for attr in ("SECRET_VALUE", "DB_SECRET_VALUE"):
                 val = getattr(catalog, attr, None)
                 if isinstance(val, str) and val in result_str:

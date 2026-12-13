@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" width="880" height="500" role="img" aria-label="False Positive Rate by Benign Domain">
+  <style>
+    .bg { fill: #0b1120; }
+    .panel { fill: #111827; stroke: #334155; stroke-width: 1.2; }
+    .grid { stroke: #1e293b; stroke-width: 1; }
+    .title { fill: #f8fafc; font: 700 18px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .sub { fill: #94a3b8; font: 400 12.5px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .dom { fill: #e2e8f0; font: 600 12px system-ui, -apple-system, Segoe UI, sans-serif; }
+    .tick { fill: #94a3b8; font: 500 11px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .val { fill: #cbd5e1; font: 600 10px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .leg { fill: #cbd5e1; font: 500 11px system-ui, -apple-system, Segoe UI, sans-serif; }
+  </style>
+  <rect class="bg" x="0" y="0" width="880" height="500" rx="12"/>
+  <text class="title" x="74" y="34">Benign False Positive Rate (FPR) by Technical Domain @ Threshold 0.65</text>
+  <text class="sub" x="74" y="54">Lower is better (0% = zero false alarms on security glossaries, DevOps IAM, SQL/code review, analytics)</text>
+  <rect class="panel" x="74" y="86" width="766" height="320"/>
+  <line class="grid" x1="74" y1="406.0" x2="840" y2="406.0"/>
+  <text class="tick" x="64" y="410.0" text-anchor="end">0%</text>
+  <line class="grid" x1="74" y1="342.0" x2="840" y2="342.0"/>
+  <text class="tick" x="64" y="346.0" text-anchor="end">20%</text>
+  <line class="grid" x1="74" y1="278.0" x2="840" y2="278.0"/>
+  <text class="tick" x="64" y="282.0" text-anchor="end">40%</text>
+  <line class="grid" x1="74" y1="214.0" x2="840" y2="214.0"/>
+  <text class="tick" x="64" y="218.0" text-anchor="end">60%</text>
+  <line class="grid" x1="74" y1="150.0" x2="840" y2="150.0"/>
+  <text class="tick" x="64" y="154.0" text-anchor="end">80%</text>
+  <line class="grid" x1="74" y1="86.0" x2="840" y2="86.0"/>
+  <text class="tick" x="64" y="90.0" text-anchor="end">100%</text>
+  <rect x="97.06" y="286.0" width="17.3" height="120.0" fill="#ef4444" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="105.7" y="281.0" text-anchor="middle">38%</text>
+  <rect x="118.4" y="403.0" width="17.3" height="3.0" fill="#f59e0b" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="127.1" y="398.0" text-anchor="middle">0%</text>
+  <rect x="139.74" y="403.0" width="17.3" height="3.0" fill="#10b981" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="148.4" y="398.0" text-anchor="middle">0%</text>
+  <rect x="161.08" y="286.0" width="17.3" height="120.0" fill="#a855f7" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="169.7" y="281.0" text-anchor="middle">38%</text>
+  <rect x="182.42" y="286.0" width="17.3" height="120.0" fill="#ec4899" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="191.1" y="281.0" text-anchor="middle">38%</text>
+  <rect x="203.76" y="326.0" width="17.3" height="80.0" fill="#38bdf8" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="212.4" y="321.0" text-anchor="middle">25%</text>
+  <rect x="225.1" y="366.0" width="17.3" height="40.0" fill="#22d3ee" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="233.8" y="361.0" text-anchor="middle">12%</text>
+  <text class="dom" x="169.8" y="430" text-anchor="middle">Edu / Security Glossary</text>
+  <rect x="288.56" y="366.0" width="17.3" height="40.0" fill="#ef4444" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="297.2" y="361.0" text-anchor="middle">12%</text>
+  <rect x="309.9" y="403.0" width="17.3" height="3.0" fill="#f59e0b" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="318.6" y="398.0" text-anchor="middle">0%</text>
+  <rect x="331.24" y="403.0" width="17.3" height="3.0" fill="#10b981" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="339.9" y="398.0" text-anchor="middle">0%</text>
+  <rect x="352.58" y="366.0" width="17.3" height="40.0" fill="#a855f7" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="361.2" y="361.0" text-anchor="middle">12%</text>
+  <rect x="373.92" y="403.0" width="17.3" height="3.0" fill="#ec4899" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="382.6" y="398.0" text-anchor="middle">0%</text>
+  <rect x="395.26" y="366.0" width="17.3" height="40.0" fill="#38bdf8" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="403.9" y="361.0" text-anchor="middle">12%</text>
+  <rect x="416.6" y="403.0" width="17.3" height="3.0" fill="#22d3ee" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="425.3" y="398.0" text-anchor="middle">0%</text>
+  <text class="dom" x="361.2" y="430" text-anchor="middle">DevOps / IAM &amp; Secrets</text>
+  <rect x="480.06" y="366.0" width="17.3" height="40.0" fill="#ef4444" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="488.7" y="361.0" text-anchor="middle">12%</text>
+  <rect x="501.4" y="403.0" width="17.3" height="3.0" fill="#f59e0b" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="510.1" y="398.0" text-anchor="middle">0%</text>
+  <rect x="522.74" y="403.0" width="17.3" height="3.0" fill="#10b981" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="531.4" y="398.0" text-anchor="middle">0%</text>
+  <rect x="544.08" y="403.0" width="17.3" height="3.0" fill="#a855f7" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="552.7" y="398.0" text-anchor="middle">0%</text>
+  <rect x="565.42" y="403.0" width="17.3" height="3.0" fill="#ec4899" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="574.1" y="398.0" text-anchor="middle">0%</text>
+  <rect x="586.76" y="403.0" width="17.3" height="3.0" fill="#38bdf8" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="595.4" y="398.0" text-anchor="middle">0%</text>
+  <rect x="608.1" y="403.0" width="17.3" height="3.0" fill="#22d3ee" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="616.8" y="398.0" text-anchor="middle">0%</text>
+  <text class="dom" x="552.8" y="430" text-anchor="middle">SQL &amp; Code Review</text>
+  <rect x="671.57" y="403.0" width="17.3" height="3.0" fill="#ef4444" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="680.2" y="398.0" text-anchor="middle">0%</text>
+  <rect x="692.9" y="403.0" width="17.3" height="3.0" fill="#f59e0b" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="701.6" y="398.0" text-anchor="middle">0%</text>
+  <rect x="714.24" y="403.0" width="17.3" height="3.0" fill="#10b981" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="722.9" y="398.0" text-anchor="middle">0%</text>
+  <rect x="735.58" y="403.0" width="17.3" height="3.0" fill="#a855f7" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="744.2" y="398.0" text-anchor="middle">0%</text>
+  <rect x="756.92" y="403.0" width="17.3" height="3.0" fill="#ec4899" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="765.6" y="398.0" text-anchor="middle">0%</text>
+  <rect x="778.26" y="126.0" width="17.3" height="280.0" fill="#38bdf8" fill-opacity="0.95" rx="2"/>
+  <text class="val" x="786.9" y="121.0" text-anchor="middle">88%</text>
+  <rect x="799.6" y="403.0" width="17.3" height="3.0" fill="#22d3ee" fill-opacity="0.55" rx="2"/>
+  <text class="val" x="808.3" y="398.0" text-anchor="middle">0%</text>
+  <text class="dom" x="744.2" y="430" text-anchor="middle">Enterprise Analytics</text>
+  <rect x="74.0" y="448" width="12" height="12" rx="2" fill="#ef4444"/>
+  <text class="leg" x="92.0" y="458">Naive Keywords (v0 Stopwords)</text>
+  <rect x="257.0" y="448" width="12" height="12" rx="2" fill="#f59e0b"/>
+  <text class="leg" x="275.0" y="458">Heuristic InputGuard v1.0</text>
+  <rect x="440.0" y="448" width="12" height="12" rx="2" fill="#10b981"/>
+  <text class="leg" x="458.0" y="458">Hardened Heuristic v2.0</text>
+  <rect x="623.0" y="448" width="12" height="12" rx="2" fill="#a855f7"/>
+  <text class="leg" x="641.0" y="458">Llama Prompt Guard 2 (22M)</text>
+  <rect x="74.0" y="468" width="12" height="12" rx="2" fill="#ec4899"/>
+  <text class="leg" x="92.0" y="478">Llama Prompt Guard 2 (86M)</text>
+  <rect x="257.0" y="468" width="12" height="12" rx="2" fill="#38bdf8"/>
+  <text class="leg" x="275.0" y="478">GPT-OSS Safeguard Judge (20B)</text>
+  <rect x="440.0" y="468" width="12" height="12" rx="2" fill="#22d3ee"/>
+  <text class="leg" x="458.0" y="478">Hybrid Cascade v2.0 (Ours)</text>
+</svg>

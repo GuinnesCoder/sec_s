@@ -1,4 +1,4 @@
-"""Собирает простой черновой Word-отчёт (.docx) из 7 документов проекта docs/01..07."""
+"""Собирает простой черновой Word-отчёт (.docx) из 8 документов проекта docs/01..08."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ SECTIONS: list[tuple[str, str]] = [
     ("Раздел 5. Архитектура испытательного стенда и прототипа защищённого агента", "05_security_architecture.md"),
     ("Раздел 6. Результаты экспериментальной оценки и Ablation Study", "07_experimental_results.md"),
     ("Раздел 7. Практические рекомендации по безопасной разработке и эксплуатации", "06_secure_development_recommendations.md"),
+    ("Раздел 8. Углублённое исследование: ROC-анализ ложных срабатываний и адаптивный Red-Teaming защиты", "08_deep_roc_and_adaptive_redteam.md"),
 ]
 
 _LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")

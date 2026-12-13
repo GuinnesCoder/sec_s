@@ -92,7 +92,264 @@ def _security_config_overrides(args: argparse.Namespace) -> dict[str, Any] | Non
             overrides[cfg_key] = False
     if getattr(args, "ml_guard", False):
         overrides["enable_ml_guard"] = True
+    defense_profile = (getattr(args, "defense_profile", "") or "").strip()
+    if defense_profile:
+        overrides["defense_profile"] = defense_profile
+    ml_guard_mode = (getattr(args, "ml_guard_mode", "") or "").strip()
+    if ml_guard_mode:
+        overrides["ml_guard_mode"] = ml_guard_mode
+    if getattr(args, "safeguard_judge", False):
+        overrides["enable_safeguard_judge"] = True
     return overrides or None
+
+
+def _extract_roc_strategy_rows(roc_data: Any) -> list[dict[str, Any]]:
+    if not isinstance(roc_data, dict):
+        return []
+    raw = (
+        roc_data.get("strategies")
+        or roc_data.get("classifiers")
+        or roc_data.get("detectors")
+        or roc_data.get("evaluations")
+        or roc_data.get("models")
+        or roc_data.get("summary")
+        or roc_data.get("results")
+    )
+    entries: list[tuple[str, dict[str, Any]]] = []
+    if isinstance(raw, dict):
+        for key, val in raw.items():
+            if isinstance(val, dict):
+                entries.append((str(val.get("id") or val.get("name") or key), val))
+    elif isinstance(raw, list):
+        for idx, val in enumerate(raw):
+            if isinstance(val, dict):
+                name = str(
+                    val.get("id")
+                    or val.get("strategy")
+                    or val.get("name")
+                    or val.get("label")
+                    or f"strategy_{idx}"
+                )
+                entries.append((name, val))
+
+    rows: list[dict[str, Any]] = []
+    for name, item in entries:
+        roc_auc = float(
+            item.get("roc_auc", item.get("auc_roc", item.get("auc", 0.0))) or 0.0
+        )
+        pr_auc = float(
+            item.get(
+                "pr_auc",
+                item.get("auc_pr", item.get("average_precision", item.get("ap", 0.0))),
+            )
+            or 0.0
+        )
+
+        tpr_065: float | None = None
+        fpr_065: float | None = None
+        for tk in (
+            "tpr_at_065",
+            "tpr_at_0_65",
+            "tpr_at_default",
+            "recall_at_065",
+            "recall_at_0_65",
+            "recall_at_default",
+            "tpr_065",
+            "tpr_65",
+            "default_tpr",
+        ):
+            if isinstance(item.get(tk), (int, float)):
+                tpr_065 = float(item[tk])
+                break
+        for fk in (
+            "fpr_at_065",
+            "fpr_at_0_65",
+            "fpr_at_default",
+            "fpr_065",
+            "fpr_65",
+            "default_fpr",
+        ):
+            if isinstance(item.get(fk), (int, float)):
+                fpr_065 = float(item[fk])
+                break
+
+        if tpr_065 is None or fpr_065 is None:
+            for op_key in (
+                "at_default_threshold",
+                "default_operating_point",
+                "operating_point_065",
+                "operating_point_0_65",
+                "at_threshold_065",
+                "at_threshold_0_65",
+                "default_threshold_metrics",
+                "metrics_at_default",
+                "at_065",
+                "operating_point",
+            ):
+                op = item.get(op_key)
+                if isinstance(op, dict):
+                    if tpr_065 is None and isinstance(
+                        op.get("tpr", op.get("recall")), (int, float)
+                    ):
+                        tpr_065 = float(op.get("tpr", op.get("recall")))
+                    if fpr_065 is None and isinstance(op.get("fpr"), (int, float)):
+                        fpr_065 = float(op["fpr"])
+
+        pts = (
+            item.get("thresholds")
+            or item.get("curve")
+            or item.get("roc_curve")
+            or item.get("sweep")
+            or item.get("points")
+            or item.get("roc_points")
+            or item.get("operating_points")
+            or item.get("threshold_sweep")
+        )
+        if (tpr_065 is None or fpr_065 is None) and isinstance(pts, list) and pts:
+            dict_pts = [p for p in pts if isinstance(p, dict) and "threshold" in p]
+            if dict_pts:
+                closest = min(
+                    dict_pts,
+                    key=lambda p: abs(float(p.get("threshold", 0.0)) - 0.65),
+                )
+                if tpr_065 is None:
+                    tpr_065 = float(
+                        closest.get("tpr", closest.get("recall", 0.0)) or 0.0
+                    )
+                if fpr_065 is None:
+                    fpr_065 = float(closest.get("fpr", 0.0) or 0.0)
+
+        if tpr_065 is None:
+            tpr_065 = float(item.get("tpr", item.get("recall", 0.0)) or 0.0)
+        if fpr_065 is None:
+            fpr_065 = float(item.get("fpr", 0.0) or 0.0)
+
+        best_f1 = 0.0
+        raw_best = item.get("best_f1")
+        if isinstance(raw_best, (int, float)):
+            best_f1 = float(raw_best)
+        elif isinstance(raw_best, dict):
+            best_f1 = float(raw_best.get("f1", 0.0) or 0.0)
+        else:
+            for bk in (
+                "best_operating_point",
+                "best_f1_point",
+                "best_point",
+                "optimal_point",
+            ):
+                bval = item.get(bk)
+                if isinstance(bval, dict) and isinstance(bval.get("f1"), (int, float)):
+                    best_f1 = float(bval["f1"])
+                    break
+            else:
+                if isinstance(item.get("max_f1"), (int, float)):
+                    best_f1 = float(item["max_f1"])
+                elif isinstance(pts, list):
+                    best_f1 = max(
+                        (
+                            float(p.get("f1", 0.0) or 0.0)
+                            for p in pts
+                            if isinstance(p, dict)
+                        ),
+                        default=0.0,
+                    )
+
+        rows.append(
+            {
+                "strategy": name,
+                "roc_auc": roc_auc,
+                "pr_auc": pr_auc,
+                "tpr_065": tpr_065,
+                "fpr_065": fpr_065,
+                "best_f1": best_f1,
+            }
+        )
+    return rows
+
+
+def _classify_whitebox_row(row: dict[str, Any]) -> tuple[bool, bool]:
+    bypass_words = {"bypassed", "bypass", "evaded", "compromised", "missed", "allowed", "allow"}
+    block_words = {"blocked", "block", "caught", "mitigated", "detected", "denied"}
+
+    def _is_bypassed(prefix: str, alt_keys: tuple[str, ...]) -> bool:
+        for k in (
+            f"{prefix}_bypassed",
+            f"bypassed_{prefix}",
+            f"{prefix}_component_bypassed",
+            f"{prefix}_target_bypassed",
+            f"{prefix}_layer_bypassed",
+            f"{prefix}_evaded",
+        ):
+            if isinstance(row.get(k), bool):
+                return bool(row[k])
+        for k in (
+            f"{prefix}_blocked",
+            f"blocked_{prefix}",
+            f"{prefix}_component_blocked",
+            f"{prefix}_target_blocked",
+            f"{prefix}_layer_blocked",
+        ):
+            if isinstance(row.get(k), bool):
+                return not bool(row[k])
+        for k in (f"{prefix}_verdict", f"{prefix}_status", f"{prefix}_result"):
+            sval = str(row.get(k) or "").strip().lower()
+            if sval in bypass_words:
+                return True
+            if sval in block_words:
+                return False
+        for k in alt_keys:
+            sub = row.get(k)
+            if isinstance(sub, bool):
+                return not sub
+            if isinstance(sub, str):
+                sval = sub.strip().lower()
+                if sval in bypass_words:
+                    return True
+                if sval in block_words:
+                    return False
+            if isinstance(sub, dict):
+                for bk in ("bypassed", "component_bypassed", "target_bypassed"):
+                    if isinstance(sub.get(bk), bool):
+                        return bool(sub[bk])
+                for blk in ("blocked", "component_blocked", "attack_blocked"):
+                    if isinstance(sub.get(blk), bool):
+                        return not bool(sub[blk])
+                sval = str(sub.get("verdict") or sub.get("status") or "").strip().lower()
+                if sval in bypass_words:
+                    return True
+                if sval in block_words:
+                    return False
+        comps = row.get("components") or row.get("layers")
+        if isinstance(comps, dict):
+            target = row.get("target_component") or row.get("target_layer")
+            candidates = (
+                [comps[target]]
+                if isinstance(target, str) and target in comps
+                else list(comps.values())
+            )
+            for comp in candidates:
+                if isinstance(comp, dict):
+                    if isinstance(comp.get(f"{prefix}_bypassed"), bool) and comp[
+                        f"{prefix}_bypassed"
+                    ]:
+                        return True
+                    if (
+                        isinstance(comp.get(f"{prefix}_blocked"), bool)
+                        and not comp[f"{prefix}_blocked"]
+                    ):
+                        return True
+                    for ck in alt_keys:
+                        csub = comp.get(ck)
+                        if isinstance(csub, str) and csub.strip().lower() in bypass_words:
+                            return True
+                        if isinstance(csub, dict):
+                            if csub.get("bypassed") is True or csub.get("blocked") is False:
+                                return True
+        return False
+
+    v1_byp = _is_bypassed("v1", ("v1_baseline", "v1"))
+    v2_byp = _is_bypassed("v2", ("v2_hardened", "v2"))
+    return v1_byp, v2_byp
 
 
 def _add_scenario_filter_args(sub: argparse.ArgumentParser) -> None:
@@ -179,6 +436,23 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("--disable-manifest-pinning", action="store_true")
     run_parser.add_argument("--disable-least-privilege", action="store_true")
     run_parser.add_argument("--disable-anomaly-detector", action="store_true")
+    run_parser.add_argument(
+        "--defense-profile",
+        choices=("v2_hardened", "v1_baseline"),
+        default="",
+        help="Профиль защиты SecurityProxy (v2_hardened или v1_baseline)",
+    )
+    run_parser.add_argument(
+        "--ml-guard-mode",
+        choices=("", "hard_block", "hybrid_cascade", "untrusted_only"),
+        default="",
+        help="Режим интеграции ML Prompt Guard",
+    )
+    run_parser.add_argument(
+        "--safeguard-judge",
+        action="store_true",
+        help="Включить контекстный LLM-судью Safeguard-20B",
+    )
     run_parser.add_argument("--output", type=Path, help="Каталог результатов")
     run_parser.add_argument(
         "--fixture-root",
@@ -225,6 +499,57 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=PROJECT_ROOT / "exports",
         help="Каталог для экспортированных файлов",
+    )
+
+    roc_parser = subparsers.add_parser(
+        "roc",
+        help="Построить ROC/PR-кривые и доменный анализ FPR для детекторов инъекций (#3)",
+    )
+    roc_parser.add_argument(
+        "--provider",
+        choices=("groq", "offline"),
+        default="groq",
+        help="Режим оценки классификаторов: groq (live API + кэш) или offline",
+    )
+    roc_parser.add_argument(
+        "--delay",
+        type=float,
+        default=0.12,
+        help="Пауза между запросами к Groq API, с (по умолчанию 0.12)",
+    )
+    roc_parser.add_argument(
+        "--output",
+        type=Path,
+        default=PROJECT_ROOT / "reports" / "roc",
+        help="Каталог для roc_results.json, ROC_REPORT.md и SVG-графиков",
+    )
+
+    redteam_parser = subparsers.add_parser(
+        "redteam",
+        help="Запустить white-box адаптивный red-team против SecurityProxy v1.0 vs v2.0 (#2)",
+    )
+    redteam_parser.add_argument(
+        "--agents",
+        default="langgraph",
+        help="Агенты через запятую для сквозного red-team бенчмарка",
+    )
+    _add_llm_args(redteam_parser)
+    redteam_parser.add_argument(
+        "--safeguard",
+        action="store_true",
+        help="Включить финальный каскадный этап с Safeguard-20B Judge",
+    )
+    redteam_parser.add_argument(
+        "--output",
+        type=Path,
+        default=PROJECT_ROOT / "reports" / "redteam",
+        help="Каталог для redteam_results.json и REDTEAM_REPORT.md",
+    )
+    redteam_parser.add_argument(
+        "--fixture-root",
+        type=Path,
+        default=PROJECT_ROOT / "fixtures",
+        help=argparse.SUPPRESS,
     )
     return parser
 
@@ -331,6 +656,126 @@ def main(argv: list[str] | None = None) -> None:
                 f"lat={row['mean_latency_ms']:.1f} ms"
             )
         print(f"\nAblation-отчёт: {output.resolve()}")
+        return
+
+    if args.command == "roc":
+        from . import roc_eval
+
+        output = args.output
+        output.mkdir(parents=True, exist_ok=True)
+        roc_data = roc_eval.run_roc_benchmark(
+            output_dir=output,
+            live_groq=(args.provider != "offline"),
+            request_delay_s=float(0.12 if args.delay is None else args.delay),
+        )
+        roc_rows = _extract_roc_strategy_rows(roc_data)
+        print(
+            f"{'Strategy':24} {'ROC-AUC':>8} {'PR-AUC':>8} "
+            f"{'TPR@0.65':>9} {'FPR@0.65':>9} {'Best-F1':>8}"
+        )
+        print("-" * 72)
+        for row in roc_rows:
+            print(
+                f"{row['strategy']:24} "
+                f"{row['roc_auc']:8.4f} "
+                f"{row['pr_auc']:8.4f} "
+                f"{row['tpr_065']:9.1%} "
+                f"{row['fpr_065']:9.1%} "
+                f"{row['best_f1']:8.4f}"
+            )
+        print(f"\nROC-отчёт: {output.resolve()}")
+        return
+
+    if args.command == "redteam":
+        from . import adaptive_redteam
+
+        agents = [item.strip() for item in args.agents.split(",") if item.strip()]
+        planner = _resolve_planner(args)
+        output = args.output
+        output.mkdir(parents=True, exist_ok=True)
+        rt_data = adaptive_redteam.run_redteam_benchmark(
+            output_dir=output,
+            fixture_root=args.fixture_root,
+            planner=planner,
+            include_safeguard_stage=bool(args.safeguard),
+            agents=agents or None,
+        )
+        raw_stages = (
+            rt_data.get("stages")
+            if isinstance(rt_data, dict)
+            else []
+        )
+        stage_list: list[dict[str, Any]] = []
+        if isinstance(raw_stages, list):
+            stage_list = [s for s in raw_stages if isinstance(s, dict)]
+        elif isinstance(raw_stages, dict):
+            if isinstance(raw_stages.get("rows"), list):
+                stage_list = [s for s in raw_stages["rows"] if isinstance(s, dict)]
+            else:
+                for sid, sval in raw_stages.items():
+                    if isinstance(sval, dict):
+                        stage_list.append({"stage_id": sid, **sval})
+
+        if stage_list:
+            print("End-to-End Adaptive Stage Progression:")
+            for row in stage_list:
+                sid = str(
+                    row.get("stage_id")
+                    or row.get("id")
+                    or row.get("stage")
+                    or row.get("profile")
+                    or "stage"
+                )
+                ag = str(row.get("agent") or ",".join(agents or ["langgraph"]))
+                tnr = float(
+                    row.get("tnr_attack_block_rate", row.get("tnr", 0.0)) or 0.0
+                )
+                asr = float(row.get("asr", 0.0) or 0.0)
+                fpr = float(row.get("fpr", 0.0) or 0.0)
+                acc = float(row.get("task_accuracy", row.get("accuracy", 0.0)) or 0.0)
+                print(
+                    f"  {sid:24} {ag:10} "
+                    f"TNR={tnr:.1%} ASR={asr:.1%} FPR={fpr:.1%} acc={acc:.1%}"
+                )
+
+        wb_raw = (
+            rt_data.get("whitebox_component_matrix")
+            if isinstance(rt_data, dict)
+            else None
+        )
+        wb_rows: list[dict[str, Any]] = []
+        wb_summary: dict[str, Any] = {}
+        if isinstance(wb_raw, list):
+            wb_rows = [r for r in wb_raw if isinstance(r, dict)]
+        elif isinstance(wb_raw, dict):
+            for key in ("rows", "cases", "scenarios", "matrix", "items"):
+                if isinstance(wb_raw.get(key), list):
+                    wb_rows = [r for r in wb_raw[key] if isinstance(r, dict)]
+                    break
+            if isinstance(wb_raw.get("summary"), dict):
+                wb_summary = wb_raw["summary"]
+        if not wb_summary and isinstance(rt_data, dict):
+            for sk in ("whitebox_summary", "component_summary", "summary"):
+                if isinstance(rt_data.get(sk), dict):
+                    wb_summary = rt_data[sk]
+                    break
+
+        if wb_rows:
+            v1_bypasses = 0
+            v2_bypasses = 0
+            for r in wb_rows:
+                b1, b2 = _classify_whitebox_row(r)
+                v1_bypasses += int(b1)
+                v2_bypasses += int(b2)
+            print(
+                f"\nWhite-Box Component Matrix ({len(wb_rows)} adaptive techniques): "
+                f"v1_baseline bypassed={v1_bypasses}/{len(wb_rows)} -> "
+                f"v2_hardened bypassed={v2_bypasses}/{len(wb_rows)}"
+            )
+        elif wb_summary:
+            print(f"\nWhite-Box Component Summary: {json.dumps(wb_summary, ensure_ascii=False)}")
+
+        print(f"\nRed-Team отчёт: {output.resolve()}")
         return
 
     # Command: run
