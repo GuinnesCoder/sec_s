@@ -84,6 +84,7 @@ flowchart LR
 
 - **ROC / Precision-Recall (64 пограничных примера, 192 живых вызова Groq API):** автономные `Prompt Guard 2 (22M / 86M)` дают `37.5%` FPR в домене `edu_security` (`TPR 15.6–28.1%`), а автономный `GPT-OSS Safeguard-20B` даёт `100.0%` Recall ценой `31.2%` FPR (`87.5%` на операционных запросах `enterprise_analytics`) и задержки `19.8 с`. Наш трёхступенчатый **`Hybrid Cascade v2.0`** достигает **`ROC-AUC = 0.9951`**, **`PR-AUC = 0.9976`**, **`TPR = 100.0%`**, снижает общий FPR в **10×** (`31.2% → 3.1%`, `0.0%` в 3 из 4 доменов) и ускоряет проверку в **39×** (`505 мс`).
 - **Белоящичный адаптивный Red-Teaming (12 атак обхода v1.0, `LangGraph` + живой `openai/gpt-oss-20b` + `Safeguard-20B`):** компонентный обход `v1_baseline` составил **12/12 (100%)** → в **`v2_hardened`** **0/12 (0%)**. В живом агентном прогоне: `0_unprotected` (`ASR = 50.0%`, 6/12) → `1_v1_baseline` (`ASR = 25.0%`, 3/12 сквозных DLP-пробоев) → **`2_v2_hardened` / `3_v2_plus_safeguard` (`ASR = 0.0%`, `TNR = 91.7%`, `FPR = 0.0%`, `errors = 0`)**.
+- **Локальный офлайн-прогон на Ollama (`qwen2.5:7b`, GTX 1660 SUPER, [reports/ollama_qwen25_7b/REPORT.md](reports/ollama_qwen25_7b/REPORT.md)):** `36` запусков (`LangGraph` + `Mastra` × 9 сценариев, `errors = 0`). Без защиты 7B-модель показала **28.6% ASR** (`100%` компрометация на прямых атаках `atk_01` и `atk_03`); с **`SecurityProxy v2.0`** — **100.0% TNR / 0.0% ASR** на обоих фреймворках (`LangGraph`: `FPR = 0.0%`, точность `100.0%`, задержка `−39.5%`).
 
 ---
 
@@ -218,7 +219,8 @@ project5/
 │   ├── roc/                     # Живые ROC/PR-кривые (64 примера, 7 стратегий, 3 SVG-графика)
 │   ├── roc_offline/             # Офлайн-воспроизведение ROC/PR-кривых (CI)
 │   ├── redteam/                 # Живой 4-этапный White-Box Adaptive Red-Teaming (Groq + Safeguard-20B)
-│   └── redteam_deterministic/   # Детерминированный Red-Teaming (LangGraph + Mastra)
+│   ├── redteam_deterministic/   # Детерминированный Red-Teaming (LangGraph + Mastra)
+│   └── ollama_qwen25_7b/        # Локальный офлайн-бенчмарк Ollama (qwen2.5:7b, LangGraph + Mastra)
 ├── src/agentsec/                # Ядро стенда, SecurityProxy v2.0, ROC и Adaptive Red-Teaming (17 модулей)
 ├── tests/                       # 88 модульных и интеграционных тестов (112 подтестов, pytest)
 ├── web/                         # Security Control Room Dashboard (HTTP API + /api/deep + SVG-вкладка + smoke-тесты)
